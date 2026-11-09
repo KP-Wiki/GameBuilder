@@ -861,10 +861,12 @@ begin
   var ktAdminFilename := '.\KT_Admin.exe';
   CheckFileExists('KT Admin', ktAdminFilename);
 
+  // Registrator will locate "version" file and read version info from it
+
   // Example:
-  // old - ".\KT_Admin.exe" register "kp2025-10-29 (Alpha 13 wip r17455)" 13 17492
-  // new - ".\KT_Admin.exe" register "Knights Province 0.14.0 r17800" 14 17800
-  var cmdKtAdmin := Format('"%s" register "%s" %d %d', [ktAdminFilename, fBuildFolder, fBuildMajor, fBuildRevision]);
+  // old - ".\KT_Admin.exe" register "kp2025-10-29 (Alpha 13 wip r17455)"
+  // new - ".\KT_Admin.exe" register "Knights Province 0.14.0 r17800"
+  var cmdKtAdmin := Format('"%s" register "%s"', [ktAdminFilename, fBuildFolder]);
   CreateProcessSimple(cmdKtAdmin, True, True, False);
 end;
 
