@@ -673,14 +673,14 @@ end;
 
 procedure TKMBuilderKP.Step10_PackData(aConfig: TKMBuildConfiguration);
 begin
-  var dataPackerFilename := 'DataPacker.exe';
-  CheckFileExists('DataPacker', dataPackerFilename);
+  var dataPackerExe := 'DataPacker.exe';
+  CheckFileExists('DataPacker', dataPackerExe);
 
   DeleteFileIfExists('data.pack');
 
-  fOnLog('Packing data.pack');
+  fOnLog('Preparing data.pack (including RGBA update)');
   begin
-    var cmdDataPacker := Format('cmd.exe /C "CALL "%s" %s"', [dataPackerFilename, 'pack']);
+    var cmdDataPacker := Format('cmd.exe /C "CALL "%s" %s"', [dataPackerExe, 'pack']);
     var res := CaptureConsoleOutput('.\', cmdDataPacker);
     fOnLog(res);
   end;
