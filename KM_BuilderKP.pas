@@ -37,8 +37,8 @@ type
     //todo -cBuilder: Update scripting code and wiki
     procedure Step06_BuildGameExe(aConfig: TKMBuildConfiguration);
     procedure Step07_PatchGameExe(aConfig: TKMBuildConfiguration);
-    procedure Step08_DedicatedServer(aConfig: TKMBuildConfiguration);
-    procedure Step09_MinimapGenerator(aConfig: TKMBuildConfiguration);
+    procedure Step08_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
+    procedure Step09_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
     procedure Step10_PackData(aConfig: TKMBuildConfiguration);
     procedure Step11_RunTests(aConfig: TKMBuildConfiguration);
     procedure Step12_ArrangeFolder(aConfig: TKMBuildConfiguration);
@@ -93,24 +93,24 @@ begin
   fBuildResultInstaller := '<no filename>';
 
   // Steps (order is important)
-  fBuildSteps.Add(TKMBuildStep.New('Update repositories',   Step00_UpdateRepositories));
-  fBuildSteps.Add(TKMBuildStep.New('Initialize',            Step01_Initialize));
-  fBuildSteps.Add(TKMBuildStep.New('Check version',         Step02_CheckVersion));
-  fBuildSteps.Add(TKMBuildStep.New('Scan for debug flags',  Step03_ScanForDebugFlags));
-  fBuildSteps.Add(TKMBuildStep.New('Write version',         Step04_WriteVersion));
-  fBuildSteps.Add(TKMBuildStep.New('Delete temp files',     Step05_DeleteTempFiles));
-  fBuildSteps.Add(TKMBuildStep.New('Build executables',     Step06_BuildGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Patch game executable', Step07_PatchGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Dedicated Server',      Step08_DedicatedServer));
-  fBuildSteps.Add(TKMBuildStep.New('Minimap Generator',     Step09_MinimapGenerator));
-  fBuildSteps.Add(TKMBuildStep.New('Pack data',             Step10_PackData));
-  fBuildSteps.Add(TKMBuildStep.New('Run tests',             Step11_RunTests));
-  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',  Step12_ArrangeFolder));
-  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',            Step13_Pack7zip));
-  fBuildSteps.Add(TKMBuildStep.New('Pack installer',        Step14_PackInstaller));
-  fBuildSteps.Add(TKMBuildStep.New('Create patch',          Step15_CreatePatch));
-  fBuildSteps.Add(TKMBuildStep.New('Register on KT',        Step16_RegisterOnKT));
-  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',        Step17_CommitAndTag));
+  fBuildSteps.Add(TKMBuildStep.New('Update repositories',     Step00_UpdateRepositories));
+  fBuildSteps.Add(TKMBuildStep.New('Initialize',              Step01_Initialize));
+  fBuildSteps.Add(TKMBuildStep.New('Check version',           Step02_CheckVersion));
+  fBuildSteps.Add(TKMBuildStep.New('Scan for debug flags',    Step03_ScanForDebugFlags));
+  fBuildSteps.Add(TKMBuildStep.New('Write version',           Step04_WriteVersion));
+  fBuildSteps.Add(TKMBuildStep.New('Delete temp files',       Step05_DeleteTempFiles));
+  fBuildSteps.Add(TKMBuildStep.New('Build executables',       Step06_BuildGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Patch game executable',   Step07_PatchGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Build Dedicated Server',  Step08_BuildDedicatedServer));
+  fBuildSteps.Add(TKMBuildStep.New('Build Minimap Generator', Step09_BuildMinimapGenerator));
+  fBuildSteps.Add(TKMBuildStep.New('Pack data',               Step10_PackData));
+  fBuildSteps.Add(TKMBuildStep.New('Run tests',               Step11_RunTests));
+  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',    Step12_ArrangeFolder));
+  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',              Step13_Pack7zip));
+  fBuildSteps.Add(TKMBuildStep.New('Pack installer',          Step14_PackInstaller));
+  fBuildSteps.Add(TKMBuildStep.New('Create patch',            Step15_CreatePatch));
+  fBuildSteps.Add(TKMBuildStep.New('Register on KT',          Step16_RegisterOnKT));
+  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step17_CommitAndTag));
 
   // Scenarios
   // Full build for tools only
@@ -563,7 +563,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step08_DedicatedServer(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step08_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
 begin
   // Build
   begin
@@ -620,7 +620,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step09_MinimapGenerator(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step09_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
 begin
   // Build
   BuildDelphi(fDelphiRSVarsPath, 'utils\MinimapGenerator\MinimapGenerator.dproj', aConfig, bpLinux64, 'MinimapGenerator');
