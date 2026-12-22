@@ -69,10 +69,11 @@ begin
   fGameVersion := 'Beta';
 
   // Component paths (will be moved into INI or XML settings)
-  fTPRPath := '..\KaM TPR\';
-  fPreviousVersionPath := 'C:\KaM Remake Beta r15472\';
-  fMapsRepoPath := '..\kam_remake_maps.rey\';
-  fPrivateRepoPath := '..\kam_remake_private.rey\';
+  // Paths relative to Builder.exe
+  fTPRPath := '..\kam_tpr\';
+  fPreviousVersionPath := 'C:\KaM Remake Beta r15918\';
+  fMapsRepoPath := '..\missions\';
+  fPrivateRepoPath := '..\private\';
 
   // External apps
   fDelphiRSVarsPath := 'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat';
@@ -182,35 +183,35 @@ begin
 
   if CheckTerminated then Exit;
 
-  fOnLog('Checkout master ..');
+  fOnLog('Checkout "master" ..');
   var cmdCheckoutMaster := 'git checkout master';
   var resCheckoutMaster := CaptureConsoleOutput('.\', cmdCheckoutMaster);
   fOnLog(resCheckoutMaster);
-  fOnLog('Checkout master done' + sLineBreak);
+  fOnLog('Checkout "master" done' + sLineBreak);
 
   if CheckTerminated then Exit;
 
-  fOnLog('Pull master ..');
+  fOnLog('Pull "master" ..');
   var cmdPullMaster := 'git pull';
   var resPullMaster := CaptureConsoleOutput('.\', cmdPullMaster);
   fOnLog(resPullMaster);
-  fOnLog('Pull master done' + sLineBreak);
+  fOnLog('Pull "master" done' + sLineBreak);
 
   if CheckTerminated then Exit;
 
-  fOnLog('Pull private ..');
+  fOnLog('Pull "private" ..');
   var cmdPullPrivate := 'git pull';
   var resPullPrivate := CaptureConsoleOutput(fPrivateRepoPath, cmdPullPrivate);
   fOnLog(resPullPrivate);
-  fOnLog('Pull private done' + sLineBreak);
+  fOnLog('Pull "private" done' + sLineBreak);
 
   if CheckTerminated then Exit;
 
-  fOnLog(Format('Pulling maps repo from "%s" ..', [fMapsRepoPath]));
+  fOnLog(Format('Pulling "missions" repo from "%s" ..', [fMapsRepoPath]));
   var cmdPullMaps := 'git pull';
   var resPullMaps := CaptureConsoleOutput(fMapsRepoPath, cmdPullMaps);
   fOnLog(resPullMaps);
-  fOnLog('Pull maps done' + sLineBreak);
+  fOnLog('Pull "missions" done' + sLineBreak);
 end;
 
 
