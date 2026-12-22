@@ -254,7 +254,7 @@ begin
         fOnLog(Format('%s: %s', [aFlag.FilePath, aFlag.FlagName]));
       end,
       scanCount);
-    fOnLog(Format('Scanned %d pas files', [scanCount]));
+    fOnLog(Format('Scanned %d pas files for {$I KaM_Remake.inc}', [scanCount]));
   end;
 
   // Scan game code for debug flags (ignore Utils for now)
@@ -267,7 +267,7 @@ begin
         fGameBuildFlags := fGameBuildFlags + IfThen(fGameBuildFlags <> '', ', ') + aFlag.FlagName;
       end,
       pasFilesScanned);
-    fOnLog(Format('Scanned %d pas files', [pasFilesScanned]));
+    fOnLog(Format('Scanned %d pas files (ignoring utils) for debug flags', [pasFilesScanned]));
   end;
 
   // Scan game code for debug flags (ignore Utils for now)
@@ -280,7 +280,7 @@ begin
         fGameBuildFlags := fGameBuildFlags + IfThen(fGameBuildFlags <> '', ', ') + aFlag.FlagName;
       end,
       incFilesScanned);
-    fOnLog(Format('Scanned %d inc files', [incFilesScanned]));
+    fOnLog(Format('Scanned %d inc files (ignoring utils) for debug flags', [incFilesScanned]));
   end;
 end;
 
@@ -374,10 +374,24 @@ begin
   fOnLog('Generating docs ..');
   for var I := Low(LANG) to High(LANG) do
   begin
+    fOnLog('language: ' + LANG[I]);
+
     //todo -cBuilder: Folder structure should be simplified
-    var cmd := Format('%s -c .\Docs\Readme\readme.css -s -f gfm .\Docs\Readme\getting-started_%s.md -o .\Docs\Readme\Readme_%s.html --metadata-file=".\Docs\Readme\Readme\metadata_%s.yml"', [fPandocPath, LANG[I], LANG[I], LANG[I]]);
+    var cmd := Format(
+      '"%s" ' +                                                     // Pandoc.exe
+      '-c .\Docs\Readme\readme.css ' +                              // Specifies a CSS stylesheet (--css)
+      '-s ' +                                                       // Generates a standalone document (--standalone), including HTML headers and body
+      '-f gfm ' +                                                   // Specifies GitHub Flavored Markdown as the input format (--from=gfm)
+      '.\Docs\Readme\getting-started_%s.md ' +                      // Input Markdown file
+      '-o .\Docs\Readme\Readme_%s.html ' +                          // Specifies the output file (--output)
+      '--metadata-file=".\Docs\Readme\Readme\metadata_%s.yml" ' +   // Loads document metadata from an external YAML file
+      '--embed-resources',                                          // Complete HTML document with embedded resources
+      [fPandocPath, LANG[I], LANG[I], LANG[I]]);
+
     var res := CaptureConsoleOutput('.\', cmd);
-    fOnLog(res);
+
+    if res <> '' then
+      fOnLog(res);
   end;
   fOnLog('Generating docs done' + sLineBreak);
 end;
