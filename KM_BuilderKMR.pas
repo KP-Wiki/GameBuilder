@@ -71,7 +71,7 @@ begin
   // Component paths (will be moved into INI or XML settings)
   // Paths relative to Builder.exe
   fTPRPath := '..\kam_tpr\';
-  fPreviousVersionPath := 'C:\KaM Remake Beta r15918\';
+  fPreviousVersionPath := '..\kam_remake_previous\';
   fMapsRepoPath := '..\missions\';
   fPrivateRepoPath := '..\private\';
 
@@ -588,7 +588,7 @@ begin
     //todo -cBuilder: Copy from KaM_TPR
   end;
 
-  //todo -cBuilder: Stop relying on previous build
+  // We rely on previous build to maintain the Media files
   CopyFolder(fPreviousVersionPath + 'data\sfx\', fBuildFolder + 'data\sfx\');
   CopyFolder(fPreviousVersionPath + 'Music\', fBuildFolder + 'Music\');
   CopyFilesRecursive(fPreviousVersionPath + 'Campaigns\', fBuildFolder + 'Campaigns\', '*.mp3', True);
