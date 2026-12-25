@@ -207,7 +207,10 @@ begin
     fOnLog(resPullPrivate);
     fOnLog('Pull "private" done' + sLineBreak);
   end else
+  begin
     fOnLog('WARNING: Private repo not available');
+    fPrivateRepoPath := 'N/A';
+  end;
 
   if CheckTerminated then Exit;
 
@@ -338,14 +341,23 @@ end;
 
 procedure TKMBuilderKMR.Step04_CopyNetAuthSecure(aConfig: TKMBuildConfiguration);
 begin
-  var nsaSource := fPrivateRepoPath + 'src\net\KM_NetAuthSecure.pas';
-  var nsaDest := '.\src\net\KM_NetAuthSecure.pas';
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    var nsaSource := fPrivateRepoPath + 'src\net\KM_NetAuthSecure.pas';
+    var nsaDest := '.\src\net\KM_NetAuthSecure.pas';
 
-  var szDest := TFile.GetSize(nsaDest);
-  fOnLog(Format('Size of old - %d bytes', [szDest]));
-  CopyFile(nsaSource, nsaDest);
-  szDest := TFile.GetSize(nsaDest);
-  fOnLog(Format('Size of new - %d bytes', [szDest]));
+    var szDest := TFile.GetSize(nsaDest);
+    fOnLog(Format('Size of old - %d bytes', [szDest]));
+    CopyFile(nsaSource, nsaDest);
+    szDest := TFile.GetSize(nsaDest);
+    fOnLog(Format('Size of new - %d bytes', [szDest]));
+  end else
+  begin
+    if not ContainsText(fGameBuildFlags, 'DBG_SKIP_SECURE_AUTH') then
+      raise Exception.Create('KM_NetAuthSecure unavailable. DBG_SKIP_SECURE_AUTH must be defined')
+    else
+      fOnLog('KM_NetAuthSecure unavailable, but DBG_SKIP_SECURE_AUTH is defined');
+  end;
 end;
 
 
@@ -406,11 +418,21 @@ end;
 procedure TKMBuilderKMR.Step07_CopyPrePack(aConfig: TKMBuildConfiguration);
 begin
   // Copy palettes and fonts
-  CheckFolderExists('Data GFX', fPrivateRepoPath + 'data\gfx\');
-  CopyFolder(fPrivateRepoPath + 'data\gfx\', '.\data\gfx\');
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    // Private repo contains required versions of files
+    fOnLog('Copy data files from private repo');
 
-  // It is important that KMR build process requires original TPR
-  fOnLog('Copy data files from original KaM TPR game');
+    CheckFolderExists('Data GFX', fPrivateRepoPath + 'data\gfx\');
+    CopyFolder(fPrivateRepoPath + 'data\gfx\', '.\data\gfx\');
+  end else
+  begin
+    // It is important that KMR build process requires original TPR
+    fOnLog('Copy data files from original KaM TPR game');
+
+    CheckFolderExists('Data GFX', fTPRPath + 'data\gfx\');
+    CopyFolder(fTPRPath + 'data\gfx\', '.\data\gfx\');
+  end;
 
   // We need to check CRCs because KaM is inconsistent:
   //  - Steam version has 18 for Scout range, where's older TPR has it at 9 and some versions at 12
@@ -435,18 +457,24 @@ begin
 
   if CheckTerminated then Exit;
 
-  CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteResource\');
-  CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteInterp\Output\');
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteResource\');
+    CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteInterp\Output\');
 
-  fOnLog('RXX Pack ..');
-  // Pack rx textures to rxx
-  var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" sint "%s" d ".\%s" rxa all"', [
-    fPrivateRepoPath + 'SpriteResource\',       // Source RX
-    fPrivateRepoPath + 'SpriteInterp\Output\',  // Source interpolated
-    '.\data\sprites\'                           // Destination
-    ]);
+    fOnLog('RXX Pack ..');
+    // Pack rx textures to rxx
+    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" sint "%s" d ".\%s" rxa all"', [
+      fPrivateRepoPath + 'SpriteResource\',       // Source RX
+      fPrivateRepoPath + 'SpriteInterp\Output\',  // Source interpolated
+      '.\data\sprites\'                           // Destination
+      ]);
 
-  CaptureConsoleOutput2('.\', cmdRxxPack, procedure (const aMsg: string) begin fOnLog(aMsg); end);
+    CaptureConsoleOutput2('.\', cmdRxxPack, procedure (const aMsg: string) begin fOnLog(aMsg); end);
+  end else
+  begin
+    //todo -cBuilder: Prepare RXX from KaM_TPR and resources repo
+  end;
 
   fOnLog('RXX Pack done' + sLineBreak);
 end;
@@ -550,9 +578,15 @@ begin
 
   if CheckTerminated then Exit;
 
-  CopyFolder(fPrivateRepoPath + 'data\', fBuildFolder + 'data\');
-  CopyFolder(fPrivateRepoPath + 'Video\Campaigns\', fBuildFolder + 'Campaigns\');
-  CopyFolder(fPrivateRepoPath + 'Video\data\', fBuildFolder + 'data\');
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    CopyFolder(fPrivateRepoPath + 'data\', fBuildFolder + 'data\');
+    CopyFolder(fPrivateRepoPath + 'Video\Campaigns\', fBuildFolder + 'Campaigns\');
+    CopyFolder(fPrivateRepoPath + 'Video\data\', fBuildFolder + 'data\');
+  end else
+  begin
+    //todo -cBuilder: Copy from KaM_TPR
+  end;
 
   //todo -cBuilder: Stop relying on previous build
   CopyFolder(fPreviousVersionPath + 'data\sfx\', fBuildFolder + 'data\sfx\');
@@ -582,7 +616,7 @@ begin
   CopyFile('.\Utils\ScriptValidator\ScriptValidator.exe', fBuildFolder + 'Utils\ScriptValidator.exe');
   CopyFile('.\Utils\TranslationManager (from kp-wiki)\TranslationManager.exe', fBuildFolder + 'Utils\TranslationManager.exe');
 
-  // copy linux dedicated servers
+  // copy Linux dedicated servers
   CopyFile('.\Utils\DedicatedServer\KaM_Remake_Server_linux_x86', fBuildFolder + 'Utils\KaM_Remake_Server_linux_x86');
   CopyFile('.\Utils\DedicatedServer\KaM_Remake_Server_linux_x86_64', fBuildFolder + 'Utils\KaM_Remake_Server_linux_x86_64');
 end;
@@ -590,9 +624,15 @@ end;
 
 procedure TKMBuilderKMR.Step12_PackInstaller(aConfig: TKMBuildConfiguration);
 begin
-  CheckFileExists('Installer secret', fPrivateRepoPath + 'Installer\CheckKaM.iss');
-
-  CopyFile(fPrivateRepoPath + 'Installer\CheckKaM.iss', '.\Installer\CheckKaM.iss');
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    CheckFileExists('Installer secret', fPrivateRepoPath + 'Installer\CheckKaM.iss');
+    CopyFile(fPrivateRepoPath + 'Installer\CheckKaM.iss', '.\Installer\CheckKaM.iss');
+  end else
+  begin
+    fOnLog('WARNING: Private repo unavailable. No installer can be made.');
+    Exit;
+  end;
 
   // Delete old installer if we had it for some reason
   if DirectoryExists('.\temp123\') then
