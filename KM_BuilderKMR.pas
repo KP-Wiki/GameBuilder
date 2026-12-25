@@ -199,13 +199,19 @@ begin
 
   if CheckTerminated then Exit;
 
-  fOnLog('Pull "private" ..');
-  var cmdPullPrivate := 'git pull';
-  var resPullPrivate := CaptureConsoleOutput(fPrivateRepoPath, cmdPullPrivate);
-  fOnLog(resPullPrivate);
-  fOnLog('Pull "private" done' + sLineBreak);
+  if DirectoryExists(fPrivateRepoPath) then
+  begin
+    fOnLog('Pull "private" ..');
+    var cmdPullPrivate := 'git pull';
+    var resPullPrivate := CaptureConsoleOutput(fPrivateRepoPath, cmdPullPrivate);
+    fOnLog(resPullPrivate);
+    fOnLog('Pull "private" done' + sLineBreak);
+  end else
+    fOnLog('WARNING: Private repo not available');
 
   if CheckTerminated then Exit;
+
+  CheckFolderExists('Missions repo', fMapsRepoPath);
 
   fOnLog(Format('Pulling "missions" repo from "%s" ..', [fMapsRepoPath]));
   var cmdPullMaps := 'git pull';
