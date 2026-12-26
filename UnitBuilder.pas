@@ -34,7 +34,7 @@ type
     fStepPanel: array {Step} of TPanel;
     fDefaultBuildConfiguration: TKMBuildConfiguration;
 
-    fRunStartTick: Integer;
+    fRunStartTick: Cardinal;
     fInsideStep: Boolean;
 
     procedure CreateButtons;
