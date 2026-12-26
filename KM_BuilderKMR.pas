@@ -16,6 +16,7 @@ type
     fPreviousVersionPath: string;
     fMapsRepoPath: string;
     fPrivateRepoPath: string;
+    fResourcesRepoPath: string;
 
     fDelphiRSVarsPath: string;
     fFPCUPdeluxePath: string;
@@ -70,10 +71,17 @@ begin
 
   // Component paths (will be moved into INI or XML settings)
   // Paths relative to Builder.exe
-  fTPRPath := '..\kam_tpr\';
+  fTPRPath := '..\kam_tpr_gog\';
   fPreviousVersionPath := '..\kam_remake_previous\';
   fMapsRepoPath := '..\missions\';
   fPrivateRepoPath := '..\private\';
+  fResourcesRepoPath := '..\resources\';
+
+  if not DirectoryExists(fTPRPath)             then fTPRPath             := 'N/A';
+  if not DirectoryExists(fPreviousVersionPath) then fPreviousVersionPath := 'N/A';
+  if not DirectoryExists(fMapsRepoPath)        then fMapsRepoPath        := 'N/A';
+  if not DirectoryExists(fPrivateRepoPath)     then fPrivateRepoPath     := 'N/A';
+  if not DirectoryExists(fResourcesRepoPath)   then fResourcesRepoPath   := 'N/A';
 
   // External apps
   fDelphiRSVarsPath := 'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat';
@@ -153,6 +161,7 @@ begin
   sb.AppendLine(Format('Maps repo:      %s', [fMapsRepoPath]));
   sb.AppendLine(Format('TPR:            %s', [fTPRPath]));
   sb.AppendLine(Format('Private repo:   %s', [fPrivateRepoPath]));
+  sb.AppendLine(Format('Resources repo: %s', [fResourcesRepoPath]));
 
   // External apps
   sb.AppendLine('');
@@ -207,13 +216,22 @@ begin
     fOnLog(resPullPrivate);
     fOnLog('Pull "private" done' + sLineBreak);
   end else
-  begin
     fOnLog('WARNING: Private repo not available');
-    fPrivateRepoPath := 'N/A';
-  end;
 
   if CheckTerminated then Exit;
 
+  // Resources repo is public, should be available
+  CheckFolderExists('Resources repo', fResourcesRepoPath);
+
+  fOnLog('Pull "resources" ..');
+  var cmdPullResources := 'git pull';
+  var resPullResources := CaptureConsoleOutput(fResourcesRepoPath, cmdPullResources);
+  fOnLog(resPullResources);
+  fOnLog('Pull "resources" done' + sLineBreak);
+
+  if CheckTerminated then Exit;
+
+  // Missions repo is public, should be available
   CheckFolderExists('Missions repo', fMapsRepoPath);
 
   fOnLog(Format('Pulling "missions" repo from "%s" ..', [fMapsRepoPath]));
@@ -417,32 +435,43 @@ end;
 
 procedure TKMBuilderKMR.Step07_CopyPrePack(aConfig: TKMBuildConfiguration);
 begin
-  // Copy palettes and fonts
+  // Copy palettes and defines (required for RXX packing)
+
   if DirectoryExists(fPrivateRepoPath) then
   begin
     // Private repo contains required versions of files
     fOnLog('Copy data files from private repo');
 
     CheckFolderExists('Data GFX', fPrivateRepoPath + 'data\gfx\');
-    CopyFolder(fPrivateRepoPath + 'data\gfx\', '.\data\gfx\');
+    CopyFilesRecursive(fPrivateRepoPath + 'data\gfx\', '.\data\gfx\', '*', False);
+
+    // We need to check CRCs because KaM is inconsistent:
+    //  - Steam version has 18 for Scout range, where's older TPR has it at 9 and some versions at 12
+    CheckFileExists('TPR houses.dat', fPrivateRepoPath + 'data\defines\houses.dat');
+    CheckFileCRC(fPrivateRepoPath + 'data\defines\houses.dat', $2D7A7842);
+    CopyFile(fPrivateRepoPath + 'data\defines\houses.dat', '.\data\defines\houses.dat');
+
+    CheckFileExists('TPR unit.dat', fPrivateRepoPath + 'data\defines\unit.dat');
+    CheckFileCRC(fPrivateRepoPath + 'data\defines\unit.dat', $9129140C);
+    CopyFile(fPrivateRepoPath + 'data\defines\unit.dat', '.\data\defines\unit.dat');
   end else
   begin
     // It is important that KMR build process requires original TPR
     fOnLog('Copy data files from original KaM TPR game');
 
     CheckFolderExists('Data GFX', fTPRPath + 'data\gfx\');
-    CopyFolder(fTPRPath + 'data\gfx\', '.\data\gfx\');
+    CopyFilesRecursive(fTPRPath + 'data\gfx\', '.\data\gfx\', '*', False);
+
+    // We need to check CRCs because KaM is inconsistent:
+    //  - Steam version has 18 for Scout range, where's older TPR has it at 9 and some versions at 12
+    CheckFileExists('TPR houses.dat', fTPRPath + 'data\defines\houses.dat');
+    CheckFileCRC(fTPRPath + 'data\defines\houses.dat', $2D7A7842);
+    CopyFile(fTPRPath + 'data\defines\houses.dat', '.\data\defines\houses.dat');
+
+    CheckFileExists('TPR unit.dat', fTPRPath + 'data\defines\unit.dat');
+    CheckFileCRC(fTPRPath + 'data\defines\unit.dat', $9129140C);
+    CopyFile(fTPRPath + 'data\defines\unit.dat', '.\data\defines\unit.dat');
   end;
-
-  // We need to check CRCs because KaM is inconsistent:
-  //  - Steam version has 18 for Scout range, where's older TPR has it at 9 and some versions at 12
-  CheckFileExists('TPR houses.dat', fTPRPath + 'data\defines\houses.dat');
-  CheckFileCRC(fTPRPath + 'data\defines\houses.dat', $2D7A7842);
-  CopyFile(fTPRPath + 'data\defines\houses.dat', '.\data\defines\houses.dat');
-
-  CheckFileExists('TPR unit.dat', fTPRPath + 'data\defines\unit.dat');
-  CheckFileCRC(fTPRPath + 'data\defines\unit.dat', $9129140C);
-  CopyFile(fTPRPath + 'data\defines\unit.dat', '.\data\defines\unit.dat');
 end;
 
 
@@ -453,33 +482,43 @@ begin
 
   if CheckTerminated then Exit;
 
-  TDirectory.Delete('.\data\sprites\', True);
+  // Remove previous attempt
+  if DirectoryExists('.\data\sprites\') then
+    TDirectory.Delete('.\data\sprites\', True);
 
   if CheckTerminated then Exit;
 
   if DirectoryExists(fPrivateRepoPath) then
   begin
-    //todo -cBuilder: Use KaM_TPR
-    CheckFolderExists('Original RX', fPrivateRepoPath + 'SpriteResource\');
-
-    //todo -cBuilder: Use Resources
-    CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteResource\');
-
-    CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteInterp\Output\');
+    CheckFolderExists('Original RX', fPrivateRepoPath + 'data\gfx\res\');
+    CheckFolderExists('SpriteResource', fResourcesRepoPath + 'SpriteResource\');
+    CheckFolderExists('SpriteInterpolatedResource', fPrivateRepoPath + 'SpriteInterp\Output\');
 
     fOnLog('RXX Pack ..');
-    // Pack rx textures to rxx
-    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" srmk "%s" sint "%s" d ".\%s" rxa all"', [
-      fPrivateRepoPath + 'SpriteResource\',       // Source RX
-      fPrivateRepoPath + 'SpriteResource\',       // Source Remake
-      fPrivateRepoPath + 'SpriteInterp\Output\',  // Source interpolated
+    // Pack rx textures to rxx (with interpolated)
+    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" srmk "%s" sint "%s" d "%s" rxa all"', [
+      fPrivateRepoPath + 'data\gfx\res\',         // Source RX
+      fResourcesRepoPath + 'SpriteResource\',     // Source Remake
+      fPrivateRepoPath + 'SpriteInterp\Output\',  // Source interpolated (could be missing)
       '.\data\sprites\'                           // Destination
       ]);
 
     CaptureConsoleOutput2('.\', cmdRxxPack, procedure (const aMsg: string) begin fOnLog(aMsg); end);
   end else
   begin
-    //todo -cBuilder: Prepare RXX from KaM_TPR and resources repo
+    //todo -cBuilder: Allow to specify interpolated sprites path
+    CheckFolderExists('Original RX', fTPRPath + 'data\gfx\res\');
+    CheckFolderExists('SpriteResource', fResourcesRepoPath + 'SpriteResource\');
+
+    fOnLog('RXX Pack ..');
+    // Pack rx textures to rxx (without interpolated)
+    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" srmk "%s" d "%s" all"', [
+      fTPRPath + 'data\gfx\res\',               // Source RX
+      fResourcesRepoPath + 'SpriteResource\',     // Source Remake
+      '.\data\sprites\'                           // Destination
+      ]);
+
+    CaptureConsoleOutput2('.\', cmdRxxPack, procedure (const aMsg: string) begin fOnLog(aMsg); end);
   end;
 
   fOnLog('RXX Pack done' + sLineBreak);
@@ -560,19 +599,35 @@ begin
 
   ForceDirectories('.\' + fBuildFolder);
 
-  CopyFolder('.\data\defines\', fBuildFolder + 'data\defines\');
+  // cur1.ani - maintained by Main code repo
   CopyFolder('.\data\cursors\', fBuildFolder + 'data\cursors\');
+
+  // Houses.dat - brought over from TPR or Private
+  // interp.dat - maintained by Main code repo
+  // mapelem.dat - maintained by Main code repo
+  // tiles.json - maintained by Main code repo
+  // Unit.dat - brought over from TPR or Private
+  CopyFolder('.\data\defines\', fBuildFolder + 'data\defines\');
+
+  // *.libx - maintained by Main code repo
   CopyFolder('.\data\text\', fBuildFolder + 'data\text\');
+
+  // *.rxx - generated by RxxPack step
   CopyFolder('.\data\sprites\', fBuildFolder + 'data\sprites\');
+
+  // locales.txt - maintained by Main code repo
   CopyFile('.\data\locales.txt', fBuildFolder + 'data\locales.txt');
 
-  CopyFilesRecursive('.\Docs\Readme\Readme\', fBuildFolder + 'Readme\', '*.gif', False);
+  // *.libx - generated by GenerateDocs step
   CopyFilesRecursive('.\Docs\Readme\', fBuildFolder + '.\', '*.html', False);
 
+  // Sounds\ - maintained by Main code repo
   CopyFolder('.\Sounds\', fBuildFolder + 'Sounds\');
-  CopyFolder('.\Music\', fBuildFolder + 'Music\');
+
+  // lib\ - maintained by Main code repo
   CopyFolder('.\lib\', fBuildFolder + 'lib\');
 
+  // Readme.txt - maintained by Main code repo
   CopyFile('.\Modding graphics\Readme.txt', fBuildFolder + 'Modding graphics\Readme.txt');
 
   // Copy maps directly to build folder, as we may have altered test maps locally that we dont want to loose
@@ -584,9 +639,14 @@ begin
 
   if CheckTerminated then Exit;
 
+  // Fonts\ - maintained by Resources repo
+  CopyFolder(fResourcesRepoPath + 'Fonts\', fBuildFolder + 'data\gfx\fonts\');
+
   if DirectoryExists(fPrivateRepoPath) then
   begin
     CopyFolder(fPrivateRepoPath + 'data\', fBuildFolder + 'data\');
+
+    // Videos\ - maintained by Private repo
     CopyFolder(fPrivateRepoPath + 'Video\Campaigns\', fBuildFolder + 'Campaigns\');
     CopyFolder(fPrivateRepoPath + 'Video\data\', fBuildFolder + 'data\');
   end else
