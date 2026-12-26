@@ -17,6 +17,7 @@ type
     fBuildRevision: Integer;
 
     fMapsRepoPath: string;
+    fWikiRepoPath: string;
 
     fDelphiRSVarsPath: string;
     fFPCUPdeluxePath: string;
@@ -78,7 +79,8 @@ begin
   fBuildRevision := -1; // Determined automatically
 
   // Component paths (will be moved into INI or XML settings)
-  fMapsRepoPath := '..\knights_province.public.git\';
+  fMapsRepoPath := '..\missions\';
+  fWikiRepoPath := '..\wiki\';
 
   // External apps
   fDelphiRSVarsPath := 'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat';
@@ -171,6 +173,7 @@ begin
   // Component paths
   sb.AppendLine('');
   sb.AppendLine(Format('Maps repo:      %s', [fMapsRepoPath]));
+  sb.AppendLine(Format('Wiki repo:      %s', [fWikiRepoPath]));
 
   // External apps
   sb.AppendLine('');
@@ -206,6 +209,14 @@ begin
   var resPullMaps := CaptureConsoleOutput(fMapsRepoPath, cmdPullMaps);
   fOnLog(resPullMaps);
   fOnLog('Pull maps done' + sLineBreak);
+
+  if CheckTerminated then Exit;
+
+  fOnLog(Format('Pulling wiki repo from "%s" ..', [fWikiRepoPath]));
+  var cmdPullWiki := 'git pull';
+  var resPullWiki := CaptureConsoleOutput(fWikiRepoPath, cmdPullWiki);
+  fOnLog(resPullWiki);
+  fOnLog('Pull wiki done' + sLineBreak);
 end;
 
 
