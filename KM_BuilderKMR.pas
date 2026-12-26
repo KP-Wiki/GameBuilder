@@ -459,13 +459,19 @@ begin
 
   if DirectoryExists(fPrivateRepoPath) then
   begin
+    //todo -cBuilder: Use KaM_TPR
+    CheckFolderExists('Original RX', fPrivateRepoPath + 'SpriteResource\');
+
+    //todo -cBuilder: Use Resources
     CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteResource\');
+
     CheckFolderExists('SpriteResource', fPrivateRepoPath + 'SpriteInterp\Output\');
 
     fOnLog('RXX Pack ..');
     // Pack rx textures to rxx
-    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" sint "%s" d ".\%s" rxa all"', [
+    var cmdRxxPack := Format('cmd.exe /C ".\Utils\RXXPacker\RXXPacker.exe srx "%s" srmk "%s" sint "%s" d ".\%s" rxa all"', [
       fPrivateRepoPath + 'SpriteResource\',       // Source RX
+      fPrivateRepoPath + 'SpriteResource\',       // Source Remake
       fPrivateRepoPath + 'SpriteInterp\Output\',  // Source interpolated
       '.\data\sprites\'                           // Destination
       ]);
