@@ -73,6 +73,8 @@ type
     procedure CheckFolderExists(const aTitle, aFolder: string);
     function CheckTerminated: Boolean;
 
+    function DialogConfirm(const aMsg: string): Boolean;
+
     procedure BuildDelphi(const aRSVars, aProject: string; aConfig: TKMBuildConfiguration; aPlatform: TKMBuildPlatform; const aExe: string);
     procedure BuildDelphiGroup(const aRSVars, aGroup: string; aConfig: TKMBuildConfiguration);
     procedure BuildFpc(const aFpcUpDeluxe, aProject, aExe: string);
@@ -100,6 +102,7 @@ type
 implementation
 uses
   System.IOUtils, System.Masks, System.DateUtils, System.StrUtils,
+  Vcl.Dialogs,
   KromUtils;
 
 
@@ -308,6 +311,19 @@ destructor TKMBuilder.Destroy;
 begin
   FreeAndNil(fWorker);
   inherited;
+end;
+
+
+function TKMBuilder.DialogConfirm(const aMsg: string): Boolean;
+begin
+  var b: Boolean;
+  TThread.Synchronize(nil,
+    procedure
+    begin
+      b := MessageDlg(aMsg, TMsgDlgType.mtConfirmation, mbYesNo, 0) = IDYES;
+    end);
+
+  Result := b;
 end;
 
 

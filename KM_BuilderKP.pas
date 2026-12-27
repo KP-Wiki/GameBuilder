@@ -1,7 +1,7 @@
 unit KM_BuilderKP;
 interface
 uses
-  System.SysUtils,
+  System.Classes, System.SysUtils,
   KM_BuilderCommon;
 
 
@@ -24,31 +24,35 @@ type
     fMadExceptPath: string;
     f7zipPath: string;
     fInnoSetupPath: string;
+    fTortoiseGitPath: string;
 
     fBuildFolder: string;
     fBuildResult7zip: string;
     fBuildResultInstaller: string;
 
     procedure Step00_UpdateRepositories(aConfig: TKMBuildConfiguration);
-    procedure Step01_Initialize(aConfig: TKMBuildConfiguration);
-    procedure Step02_CheckVersion(aConfig: TKMBuildConfiguration);
-    procedure Step03_ScanForDebugFlags(aConfig: TKMBuildConfiguration);
-    procedure Step04_WriteVersion(aConfig: TKMBuildConfiguration);
-    procedure Step05_DeleteTempFiles(aConfig: TKMBuildConfiguration);
-    procedure Step06_UpdateScripting(aConfig: TKMBuildConfiguration);
-    procedure Step07_BuildGameExe(aConfig: TKMBuildConfiguration);
-    procedure Step08_PatchGameExe(aConfig: TKMBuildConfiguration);
-    procedure Step09_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
-    procedure Step10_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
-    procedure Step11_PackData(aConfig: TKMBuildConfiguration);
-    procedure Step12_RunTests(aConfig: TKMBuildConfiguration);
-    procedure Step13_ArrangeFolder(aConfig: TKMBuildConfiguration);
-    procedure Step14_Pack7zip(aConfig: TKMBuildConfiguration);
-    procedure Step15_PackInstaller(aConfig: TKMBuildConfiguration);
-    procedure Step16_CreatePatch(aConfig: TKMBuildConfiguration);
-    procedure Step17_RegisterOnKT(aConfig: TKMBuildConfiguration);
-    procedure Step18_CommitAndTag(aConfig: TKMBuildConfiguration);
-    //todo -cBuilder: git Push wiki
+    procedure Step01_NoUncommitedChanges(aConfig: TKMBuildConfiguration);
+    procedure Step02_Initialize(aConfig: TKMBuildConfiguration);
+    procedure Step03_CheckVersion(aConfig: TKMBuildConfiguration);
+    procedure Step04_ScanForDebugFlags(aConfig: TKMBuildConfiguration);
+    procedure Step05_WriteVersion(aConfig: TKMBuildConfiguration);
+    procedure Step06_DeleteTempFiles(aConfig: TKMBuildConfiguration);
+    procedure Step07_UpdateScripting(aConfig: TKMBuildConfiguration);
+    procedure Step08_BuildGameExe(aConfig: TKMBuildConfiguration);
+    procedure Step09_PatchGameExe(aConfig: TKMBuildConfiguration);
+    procedure Step10_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
+    procedure Step11_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
+    procedure Step12_PackData(aConfig: TKMBuildConfiguration);
+    procedure Step13_RunTests(aConfig: TKMBuildConfiguration);
+    procedure Step14_ArrangeFolder(aConfig: TKMBuildConfiguration);
+    procedure Step15_Pack7zip(aConfig: TKMBuildConfiguration);
+    procedure Step16_PackInstaller(aConfig: TKMBuildConfiguration);
+    procedure Step17_CreatePatch(aConfig: TKMBuildConfiguration);
+    procedure Step18_RegisterOnKT(aConfig: TKMBuildConfiguration);
+    procedure Step19_CommitAndTag(aConfig: TKMBuildConfiguration);
+
+    //todo -cBuilder: Move into Common to be used by KMR build too
+    procedure ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
   protected
     procedure SettingsLoad; override;
   public
@@ -62,7 +66,7 @@ type
 
 implementation
 uses
-  System.Classes, System.IniFiles, System.IOUtils, System.DateUtils, System.StrUtils,
+  System.IniFiles, System.IOUtils, System.DateUtils, System.StrUtils,
   KromUtils,
   KM_BuilderUtility;
 
@@ -87,37 +91,38 @@ begin
 
   // Steps (order is important)
   fBuildSteps.Add(TKMBuildStep.New('Update repositories',     Step00_UpdateRepositories));
-  fBuildSteps.Add(TKMBuildStep.New('Initialize',              Step01_Initialize));
-  fBuildSteps.Add(TKMBuildStep.New('Check version',           Step02_CheckVersion));
-  fBuildSteps.Add(TKMBuildStep.New('Scan for debug flags',    Step03_ScanForDebugFlags));
-  fBuildSteps.Add(TKMBuildStep.New('Write version',           Step04_WriteVersion));
-  fBuildSteps.Add(TKMBuildStep.New('Delete temp files',       Step05_DeleteTempFiles));
-  fBuildSteps.Add(TKMBuildStep.New('Update scripting',        Step06_UpdateScripting));
-  fBuildSteps.Add(TKMBuildStep.New('Build executables',       Step07_BuildGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Patch game executable',   Step08_PatchGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Build Dedicated Server',  Step09_BuildDedicatedServer));
-  fBuildSteps.Add(TKMBuildStep.New('Build Minimap Generator', Step10_BuildMinimapGenerator));
-  fBuildSteps.Add(TKMBuildStep.New('Pack data',               Step11_PackData));
-  fBuildSteps.Add(TKMBuildStep.New('Run tests',               Step12_RunTests));
-  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',    Step13_ArrangeFolder));
-  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',              Step14_Pack7zip));
-  fBuildSteps.Add(TKMBuildStep.New('Pack installer',          Step15_PackInstaller));
-  fBuildSteps.Add(TKMBuildStep.New('Create patch',            Step16_CreatePatch));
-  fBuildSteps.Add(TKMBuildStep.New('Register on KT',          Step17_RegisterOnKT));
-  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step18_CommitAndTag));
+  fBuildSteps.Add(TKMBuildStep.New('Check uncommited',        Step01_NoUncommitedChanges));
+  fBuildSteps.Add(TKMBuildStep.New('Initialize',              Step02_Initialize));
+  fBuildSteps.Add(TKMBuildStep.New('Check version',           Step03_CheckVersion));
+  fBuildSteps.Add(TKMBuildStep.New('Scan for debug flags',    Step04_ScanForDebugFlags));
+  fBuildSteps.Add(TKMBuildStep.New('Write version',           Step05_WriteVersion));
+  fBuildSteps.Add(TKMBuildStep.New('Delete temp files',       Step06_DeleteTempFiles));
+  fBuildSteps.Add(TKMBuildStep.New('Update scripting',        Step07_UpdateScripting));
+  fBuildSteps.Add(TKMBuildStep.New('Build executables',       Step08_BuildGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Patch game executable',   Step09_PatchGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Build Dedicated Server',  Step10_BuildDedicatedServer));
+  fBuildSteps.Add(TKMBuildStep.New('Build Minimap Generator', Step11_BuildMinimapGenerator));
+  fBuildSteps.Add(TKMBuildStep.New('Pack data',               Step12_PackData));
+  fBuildSteps.Add(TKMBuildStep.New('Run tests',               Step13_RunTests));
+  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',    Step14_ArrangeFolder));
+  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',              Step15_Pack7zip));
+  fBuildSteps.Add(TKMBuildStep.New('Pack installer',          Step16_PackInstaller));
+  fBuildSteps.Add(TKMBuildStep.New('Create patch',            Step17_CreatePatch));
+  fBuildSteps.Add(TKMBuildStep.New('Register on KT',          Step18_RegisterOnKT));
+  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step19_CommitAndTag));
 
   // Scenarios
   // Full build for tools only (we still want ot build the game exe to make sure it's not broken)
-  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,6,7,  9,10,   12]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,6,7,8,  10,11,   13]));
 
   // Full game build to local folder
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,9,   11,12,13]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,9,10,   12,13,14]));
 
   // Nightly build (same as Release, without Installer)
-  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,9,   11,12,13,14,   16,17,18]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,9,10,   12,13,14,15,   17,18,19]));
 
   // Public release version
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]));
 end;
 
 
@@ -139,6 +144,7 @@ begin
     fMadExceptPath    := newIni.ReadString('KP', 'MadExcept',   'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe');
     f7zipPath         := newIni.ReadString('KP', '7zip',        'C:\Program Files\7-Zip\7z.exe');
     fInnoSetupPath    := newIni.ReadString('KP', 'InnoSetup',   'C:\Program Files (x86)\Inno Setup 6\iscc.exe');
+    fTortoiseGitPath  := newIni.ReadString('KP', 'TortoiseGit', 'C:\Program Files\TortoiseGit\bin\TortoiseGitProc.exe');
   finally
     newIni.Free;
   end;
@@ -232,7 +238,86 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step01_Initialize(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
+  procedure GitStatus(const aPath: string);
+  begin
+    var gitChanges := CaptureConsoleOutput(aPath, 'git status --porcelain --untracked-files=no');
+    if gitChanges <> '' then
+    begin
+      fOnLog('Changes in ' + aPath + ':');
+      fOnLog(gitChanges);
+
+      aList.Add(aPath);
+    end;
+  end;
+begin
+  // List submodules
+  var gitSubmoduleList := CaptureConsoleOutput(aMain, 'git submodule foreach --quiet "echo $displaypath"');
+  if gitSubmoduleList <> '' then
+  begin
+    var sl := TStringList.Create;
+    try
+      sl.Text := gitSubmoduleList;
+
+      fOnLog('List of submodules:');
+      for var I := 0 to sl.Count - 1 do
+      begin
+        if CheckTerminated then Exit;
+
+        var submodulePath := '.\' + StringReplace(sl[I], '/', '\', [rfReplaceAll]) + '\';
+
+        GitStatus(submodulePath);
+      end;
+    finally
+      sl.Free;
+    end;
+  end;
+
+  GitStatus('.\');
+
+  for var I := 0 to High(aSibling) do
+  begin
+    if CheckTerminated then Exit;
+
+    GitStatus(aSibling[I]);
+  end;
+end;
+
+
+procedure TKMBuilderKP.Step01_NoUncommitedChanges(aConfig: TKMBuildConfiguration);
+begin
+  var listHasChanges := TStringList.Create;
+  try
+    ListUncommited('.\', [fMapsRepoPath, fWikiRepoPath], listHasChanges);
+
+    // Uncommited changes is a risk for the build reproducibilty
+    if listHasChanges.Count > 0 then
+    begin
+      var strQuestion := 'Uncommited changes in:' + sLineBreak;
+      for var I := 0 to listHasChanges.Count - 1 do
+        strQuestion := strQuestion + '  ' + listHasChanges[I] + sLineBreak;
+      strQuestion := strQuestion + sLineBreak + 'Commit now?';
+
+      // Offer to commit everything
+      if DialogConfirm(strQuestion) then
+        for var I := 0 to listHasChanges.Count - 1 do
+        begin
+          var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
+          CreateProcessSimple(cmdCommit, True, False, False);
+        end;
+
+      // Exception is a bit harsh, but we dont have other options to stop the Build atm
+      raise Exception.Create('Repositiories with uncommited changes: ' + listHasChanges.CommaText);
+    end;
+
+    fOnLog('No uncommited changes detected');
+  finally
+    listHasChanges.Free;
+  end;
+end;
+
+
+procedure TKMBuilderKP.Step02_Initialize(aConfig: TKMBuildConfiguration);
 begin
   CheckFileExists('Main project file', 'KnightsProvince.dproj');
 
@@ -252,7 +337,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step02_CheckVersion(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step03_CheckVersion(aConfig: TKMBuildConfiguration);
   procedure CheckVersion;
   begin
     var foundEpoch := False;
@@ -388,7 +473,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step03_ScanForDebugFlags(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step04_ScanForDebugFlags(aConfig: TKMBuildConfiguration);
 begin
   // DEFINEs:
   // - DEBUG
@@ -440,7 +525,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step04_WriteVersion(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step05_WriteVersion(aConfig: TKMBuildConfiguration);
 begin
   // Revision number in quotes for the game exe - "'r19200'"
   TFile.WriteAllText('.\KM_Revision.inc', #39 + 'r' + IntToStr(fBuildRevision) + #39);
@@ -522,7 +607,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step05_DeleteTempFiles(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step06_DeleteTempFiles(aConfig: TKMBuildConfiguration);
 begin
   // Delete folders
   fOnLog('Deleting temp folders ..');
@@ -547,7 +632,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step06_UpdateScripting(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step07_UpdateScripting(aConfig: TKMBuildConfiguration);
 begin
   var scriptingParserExe := '.\utils\Scripting-Parser (from kp-wiki)\ScriptingParser.exe';
 
@@ -568,7 +653,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step07_BuildGameExe(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step08_BuildGameExe(aConfig: TKMBuildConfiguration);
 begin
   BuildDelphi(fDelphiRSVarsPath, 'KnightsProvince.dproj', aConfig, bpWin32, 'KnightsProvince.exe');
 
@@ -582,7 +667,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step08_PatchGameExe(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step09_PatchGameExe(aConfig: TKMBuildConfiguration);
 begin
   var exeSizeBefore := TFile.GetSize('KnightsProvince.exe');
   fOnLog(Format('Size before patch - %d bytes', [exeSizeBefore]));
@@ -607,7 +692,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step09_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step10_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
 begin
   // Build
   begin
@@ -664,7 +749,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step10_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step11_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
 begin
   // Build
   BuildDelphi(fDelphiRSVarsPath, 'utils\MinimapGenerator\MinimapGenerator.dproj', aConfig, bpLinux64, 'MinimapGenerator');
@@ -715,7 +800,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step11_PackData(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step12_PackData(aConfig: TKMBuildConfiguration);
 begin
   var dataPackerExe := 'DataPacker.exe';
   CheckFileExists('DataPacker', dataPackerExe);
@@ -740,7 +825,7 @@ end;
 
 
 //todo -cBuilder: It seems to make more sense to run the tests ASAP (fail fast), so think about moving this step to be executed earlier
-procedure TKMBuilderKP.Step12_RunTests(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step13_RunTests(aConfig: TKMBuildConfiguration);
 begin
   // Unit tests
   BuildDelphi(fDelphiRSVarsPath, 'utils\TestingUnitTests\TestingUnitTests.dproj', bcRelease, bpWin32, 'TestingUnitTests.exe');
@@ -764,7 +849,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step13_ArrangeFolder(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step14_ArrangeFolder(aConfig: TKMBuildConfiguration);
 begin
   if DirectoryExists('.\' + fBuildFolder) then
   begin
@@ -812,7 +897,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step14_Pack7zip(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step15_Pack7zip(aConfig: TKMBuildConfiguration);
 begin
   CheckFileExists('7-zip', f7zipPath);
 
@@ -833,7 +918,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step15_PackInstaller(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step16_PackInstaller(aConfig: TKMBuildConfiguration);
 begin
   // old - Knights Province (Alpha 13.2 r17800)
   // new - Knights Province 0.13.2 r17800
@@ -885,7 +970,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step16_CreatePatch(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step17_CreatePatch(aConfig: TKMBuildConfiguration);
 begin
   var launcherFilename := ExpandFileName('.\Launcher.exe');
   var result7zipFilename := ExpandFileName('.\' + fBuildResult7zip);
@@ -900,7 +985,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step17_RegisterOnKT(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step18_RegisterOnKT(aConfig: TKMBuildConfiguration);
 begin
   var ktAdminFilename := '.\KT_Admin.exe';
   CheckFileExists('KT Admin', ktAdminFilename);
@@ -915,17 +1000,33 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step18_CommitAndTag(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step19_CommitAndTag(aConfig: TKMBuildConfiguration);
 begin
-  fOnLog('commit ..');
-  var cmdCommit := Format('git commit -m "New version r%d" -- "KM_Revision.inc"', [fBuildRevision]);
-  CreateProcessSimple(cmdCommit, False, True, False);
+  var listHasChanges := TStringList.Create;
+  try
+    ListUncommited('.\', [fMapsRepoPath, fWikiRepoPath], listHasChanges);
 
-  if CheckTerminated then Exit;
+    if listHasChanges.Count = 0 then
+      // Expected changes:
+      //  - New version number
+      //  - Scripting updates
+      raise Exception.Create('No changes in files in the repo after the Build?');
 
-  fOnLog('tag ..');
-  var cmdTag := Format('git tag r%d', [fBuildRevision]);
-  CreateProcessSimple(cmdTag, False, True, False);
+    var strQuestion := 'Uncommited changes in:' + sLineBreak;
+    for var I := 0 to listHasChanges.Count - 1 do
+      strQuestion := strQuestion + '  ' + listHasChanges[I] + sLineBreak;
+    strQuestion := strQuestion + sLineBreak + 'Commit now?';
+
+    // Offer to commit everything
+    if DialogConfirm(strQuestion) then
+      for var I := 0 to listHasChanges.Count - 1 do
+      begin
+        var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
+        CreateProcessSimple(cmdCommit, True, False, False);
+      end;
+  finally
+    listHasChanges.Free;
+  end;
 end;
 
 
