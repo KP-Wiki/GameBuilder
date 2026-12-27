@@ -202,12 +202,17 @@ begin
     //todo -cBuilder: Skip missing repos
     ListUncommited('.\', [fMapsRepoPath, fPrivateRepoPath, fResourcesRepoPath], listHasChanges);
 
+    if listHasChanges.Count = 0 then
+      fOnLog('No changes to commit');
+
     // Iterate in reverse to have submodules on top
     for var I := listHasChanges.Count - 1 downto 0 do
     begin
       var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
       CreateProcessSimple(cmdCommit, True, False, False);
     end;
+
+    fOnLog('Done');
   finally
     listHasChanges.Free;
   end;
@@ -216,9 +221,13 @@ end;
 
 procedure TKMBuilderKMR.Step00_UpdateRepositories(aConfig: TKMBuildConfiguration);
 begin
+  if Trim(CaptureConsoleOutput('.\', 'git rev-parse --abbrev-ref HEAD')) = 'HEAD' then
+    raise Exception.Create('HEAD is detached');
+
   fOnLog('Update submodules ..');
   var cmdUpdateSubmodules := 'git submodule update --init --merge --recursive --remote --progress';
   var resUpdateSubmodules := CaptureConsoleOutput('.\', cmdUpdateSubmodules);
+  resUpdateSubmodules := StringReplace(resUpdateSubmodules, #10, sLineBreak, [rfReplaceAll]);
   fOnLog(resUpdateSubmodules);
   fOnLog('Update submodules done' + sLineBreak);
 

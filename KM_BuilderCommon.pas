@@ -352,7 +352,8 @@ begin
     try
       sl.Text := gitSubmoduleList;
 
-      fOnLog('List of submodules:');
+      fOnLog('Listing submodules');
+
       for var I := 0 to sl.Count - 1 do
       begin
         if CheckTerminated then Exit;

@@ -216,12 +216,17 @@ begin
   try
     ListUncommited('.\', [fMapsRepoPath, fWikiRepoPath], listHasChanges);
 
+    if listHasChanges.Count = 0 then
+      fOnLog('No changes to commit');
+
     // Iterate in reverse to have submodules on top
     for var I := listHasChanges.Count - 1 downto 0 do
     begin
       var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
       CreateProcessSimple(cmdCommit, True, False, False);
     end;
+
+    fOnLog('Done');
   finally
     listHasChanges.Free;
   end;
@@ -231,7 +236,7 @@ end;
 procedure TKMBuilderKP.Step00_UpdateRepositories(aConfig: TKMBuildConfiguration);
 begin
   if Trim(CaptureConsoleOutput('.\', 'git rev-parse --abbrev-ref HEAD')) = 'HEAD' then
-    raise Exception.Create('HEAD is detached - check out a branch before building');
+    raise Exception.Create('HEAD is detached');
 
   fOnLog('Update submodules ..');
   var cmdUpdateSubmodules := 'git submodule update --init --merge --recursive --remote --progress';
@@ -469,7 +474,7 @@ begin
         fOnLog(Format('%s: %s', [aFlag.FilePath, aFlag.FlagName]));
       end,
       scanCount);
-    fOnLog(Format('Scanned %d pas files', [scanCount]));
+    fOnLog(Format('Scanned %d pas files for {$I KM_CompilerDirectives.inc}', [scanCount]));
   end;
 
   // Scan game code for debug flags (ignore Utils for now)
@@ -482,7 +487,7 @@ begin
         fGameBuildFlags := fGameBuildFlags + IfThen(fGameBuildFlags <> '', ', ') + aFlag.FlagName;
       end,
       pasFilesScanned);
-    fOnLog(Format('Scanned %d pas files', [pasFilesScanned]));
+    fOnLog(Format('Scanned %d pas files (ignoring utils) for debug flags', [pasFilesScanned]));
   end;
 
   // Scan game code for debug flags (ignore Utils for now)
@@ -495,7 +500,7 @@ begin
         fGameBuildFlags := fGameBuildFlags + IfThen(fGameBuildFlags <> '', ', ') + aFlag.FlagName;
       end,
       incFilesScanned);
-    fOnLog(Format('Scanned %d inc files', [incFilesScanned]));
+    fOnLog(Format('Scanned %d inc files (ignoring utils) for debug flags', [incFilesScanned]));
   end;
 end;
 
@@ -595,6 +600,8 @@ begin
   DeleteRecursive(ExpandFileName('.\'), [
     '*.~*', '*.ddp', '*.drc', '*.dcp', '*.dcu', '*.dsk', '*.o', '*.or', '*.ppu', '*.compiled', '*.local', '*.tmp', '*.log',
     'thumbs.db', 'descript.ion', 'bugreport.txt', '*.skincfg', '*.identcache', '*.tvsconfig', '*.mi', '*.log.txt', '*.stat', '*.bak'], ['.git', 'Builder.log']);
+
+  if CheckTerminated then Exit;
 
   // Delete old binaries
   DeleteFileIfExists('.\KnightsProvince.exe');
