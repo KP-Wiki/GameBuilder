@@ -35,19 +35,19 @@ type
     procedure Step03_ScanForDebugFlags(aConfig: TKMBuildConfiguration);
     procedure Step04_WriteVersion(aConfig: TKMBuildConfiguration);
     procedure Step05_DeleteTempFiles(aConfig: TKMBuildConfiguration);
-    //todo -cBuilder: Update scripting code and wiki
-    procedure Step06_BuildGameExe(aConfig: TKMBuildConfiguration);
-    procedure Step07_PatchGameExe(aConfig: TKMBuildConfiguration);
-    procedure Step08_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
-    procedure Step09_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
-    procedure Step10_PackData(aConfig: TKMBuildConfiguration);
-    procedure Step11_RunTests(aConfig: TKMBuildConfiguration);
-    procedure Step12_ArrangeFolder(aConfig: TKMBuildConfiguration);
-    procedure Step13_Pack7zip(aConfig: TKMBuildConfiguration);
-    procedure Step14_PackInstaller(aConfig: TKMBuildConfiguration);
-    procedure Step15_CreatePatch(aConfig: TKMBuildConfiguration);
-    procedure Step16_RegisterOnKT(aConfig: TKMBuildConfiguration);
-    procedure Step17_CommitAndTag(aConfig: TKMBuildConfiguration);
+    procedure Step06_UpdateScripting(aConfig: TKMBuildConfiguration);
+    procedure Step07_BuildGameExe(aConfig: TKMBuildConfiguration);
+    procedure Step08_PatchGameExe(aConfig: TKMBuildConfiguration);
+    procedure Step09_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
+    procedure Step10_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
+    procedure Step11_PackData(aConfig: TKMBuildConfiguration);
+    procedure Step12_RunTests(aConfig: TKMBuildConfiguration);
+    procedure Step13_ArrangeFolder(aConfig: TKMBuildConfiguration);
+    procedure Step14_Pack7zip(aConfig: TKMBuildConfiguration);
+    procedure Step15_PackInstaller(aConfig: TKMBuildConfiguration);
+    procedure Step16_CreatePatch(aConfig: TKMBuildConfiguration);
+    procedure Step17_RegisterOnKT(aConfig: TKMBuildConfiguration);
+    procedure Step18_CommitAndTag(aConfig: TKMBuildConfiguration);
     //todo -cBuilder: git Push wiki
   protected
     procedure SettingsLoad; override;
@@ -92,31 +92,32 @@ begin
   fBuildSteps.Add(TKMBuildStep.New('Scan for debug flags',    Step03_ScanForDebugFlags));
   fBuildSteps.Add(TKMBuildStep.New('Write version',           Step04_WriteVersion));
   fBuildSteps.Add(TKMBuildStep.New('Delete temp files',       Step05_DeleteTempFiles));
-  fBuildSteps.Add(TKMBuildStep.New('Build executables',       Step06_BuildGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Patch game executable',   Step07_PatchGameExe));
-  fBuildSteps.Add(TKMBuildStep.New('Build Dedicated Server',  Step08_BuildDedicatedServer));
-  fBuildSteps.Add(TKMBuildStep.New('Build Minimap Generator', Step09_BuildMinimapGenerator));
-  fBuildSteps.Add(TKMBuildStep.New('Pack data',               Step10_PackData));
-  fBuildSteps.Add(TKMBuildStep.New('Run tests',               Step11_RunTests));
-  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',    Step12_ArrangeFolder));
-  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',              Step13_Pack7zip));
-  fBuildSteps.Add(TKMBuildStep.New('Pack installer',          Step14_PackInstaller));
-  fBuildSteps.Add(TKMBuildStep.New('Create patch',            Step15_CreatePatch));
-  fBuildSteps.Add(TKMBuildStep.New('Register on KT',          Step16_RegisterOnKT));
-  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step17_CommitAndTag));
+  fBuildSteps.Add(TKMBuildStep.New('Update scripting',        Step06_UpdateScripting));
+  fBuildSteps.Add(TKMBuildStep.New('Build executables',       Step07_BuildGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Patch game executable',   Step08_PatchGameExe));
+  fBuildSteps.Add(TKMBuildStep.New('Build Dedicated Server',  Step09_BuildDedicatedServer));
+  fBuildSteps.Add(TKMBuildStep.New('Build Minimap Generator', Step10_BuildMinimapGenerator));
+  fBuildSteps.Add(TKMBuildStep.New('Pack data',               Step11_PackData));
+  fBuildSteps.Add(TKMBuildStep.New('Run tests',               Step12_RunTests));
+  fBuildSteps.Add(TKMBuildStep.New('Arrange build folder',    Step13_ArrangeFolder));
+  fBuildSteps.Add(TKMBuildStep.New('Pack 7-zip',              Step14_Pack7zip));
+  fBuildSteps.Add(TKMBuildStep.New('Pack installer',          Step15_PackInstaller));
+  fBuildSteps.Add(TKMBuildStep.New('Create patch',            Step16_CreatePatch));
+  fBuildSteps.Add(TKMBuildStep.New('Register on KT',          Step17_RegisterOnKT));
+  fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step18_CommitAndTag));
 
   // Scenarios
   // Full build for tools only (we still want ot build the game exe to make sure it's not broken)
-  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,6,  8,9,   11]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,6,7,  9,10,   12]));
 
   // Full game build to local folder
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,  10,11,12]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,9,   11,12,13]));
 
   // Nightly build (same as Release, without Installer)
-  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,  10,11,12,13,   15,16,17]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,9,   11,12,13,14,   16,17,18]));
 
   // Public release version
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]));
 end;
 
 
@@ -546,7 +547,28 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step06_BuildGameExe(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step06_UpdateScripting(aConfig: TKMBuildConfiguration);
+begin
+  var scriptingParserExe := '.\utils\Scripting-Parser (from kp-wiki)\ScriptingParser.exe';
+
+  DeleteFileIfExists(scriptingParserExe);
+
+  BuildDelphi(fDelphiRSVarsPath, 'utils\Scripting-Parser (from kp-wiki)\ScriptingParser.dproj', bcRelease, bpWin32, scriptingParserExe);
+
+  if CheckTerminated then Exit;
+
+  var cmdScripting := scriptingParserExe + ' kp ScriptingParser.krom.kp.ini';
+  var resScripting := CaptureConsoleOutput(ExpandFileName('.\utils\Scripting-Parser (from kp-wiki)\'), cmdScripting);
+  fOnLogVerbose(resScripting);
+
+  if Pos('ALL DONE', resScripting) > 0 then
+    fOnLog('Scripting parser all done')
+  else
+    raise Exception.Create('Scripting parser did not succeed');
+end;
+
+
+procedure TKMBuilderKP.Step07_BuildGameExe(aConfig: TKMBuildConfiguration);
 begin
   BuildDelphi(fDelphiRSVarsPath, 'KnightsProvince.dproj', aConfig, bpWin32, 'KnightsProvince.exe');
 
@@ -560,7 +582,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step07_PatchGameExe(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step08_PatchGameExe(aConfig: TKMBuildConfiguration);
 begin
   var exeSizeBefore := TFile.GetSize('KnightsProvince.exe');
   fOnLog(Format('Size before patch - %d bytes', [exeSizeBefore]));
@@ -585,7 +607,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step08_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step09_BuildDedicatedServer(aConfig: TKMBuildConfiguration);
 begin
   // Build
   begin
@@ -642,7 +664,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step09_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step10_BuildMinimapGenerator(aConfig: TKMBuildConfiguration);
 begin
   // Build
   BuildDelphi(fDelphiRSVarsPath, 'utils\MinimapGenerator\MinimapGenerator.dproj', aConfig, bpLinux64, 'MinimapGenerator');
@@ -693,7 +715,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step10_PackData(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step11_PackData(aConfig: TKMBuildConfiguration);
 begin
   var dataPackerExe := 'DataPacker.exe';
   CheckFileExists('DataPacker', dataPackerExe);
@@ -718,7 +740,7 @@ end;
 
 
 //todo -cBuilder: It seems to make more sense to run the tests ASAP (fail fast), so think about moving this step to be executed earlier
-procedure TKMBuilderKP.Step11_RunTests(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step12_RunTests(aConfig: TKMBuildConfiguration);
 begin
   // Unit tests
   BuildDelphi(fDelphiRSVarsPath, 'utils\TestingUnitTests\TestingUnitTests.dproj', bcRelease, bpWin32, 'TestingUnitTests.exe');
@@ -742,7 +764,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step12_ArrangeFolder(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step13_ArrangeFolder(aConfig: TKMBuildConfiguration);
 begin
   if DirectoryExists('.\' + fBuildFolder) then
   begin
@@ -790,7 +812,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step13_Pack7zip(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step14_Pack7zip(aConfig: TKMBuildConfiguration);
 begin
   CheckFileExists('7-zip', f7zipPath);
 
@@ -811,7 +833,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step14_PackInstaller(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step15_PackInstaller(aConfig: TKMBuildConfiguration);
 begin
   // old - Knights Province (Alpha 13.2 r17800)
   // new - Knights Province 0.13.2 r17800
@@ -863,7 +885,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step15_CreatePatch(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step16_CreatePatch(aConfig: TKMBuildConfiguration);
 begin
   var launcherFilename := ExpandFileName('.\Launcher.exe');
   var result7zipFilename := ExpandFileName('.\' + fBuildResult7zip);
@@ -878,7 +900,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step16_RegisterOnKT(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step17_RegisterOnKT(aConfig: TKMBuildConfiguration);
 begin
   var ktAdminFilename := '.\KT_Admin.exe';
   CheckFileExists('KT Admin', ktAdminFilename);
@@ -893,7 +915,7 @@ begin
 end;
 
 
-procedure TKMBuilderKP.Step17_CommitAndTag(aConfig: TKMBuildConfiguration);
+procedure TKMBuilderKP.Step18_CommitAndTag(aConfig: TKMBuildConfiguration);
 begin
   fOnLog('commit ..');
   var cmdCommit := Format('git commit -m "New version r%d" -- "KM_Revision.inc"', [fBuildRevision]);
