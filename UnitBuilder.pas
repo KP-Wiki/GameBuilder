@@ -141,7 +141,14 @@ procedure TForm1.ResetRunState;
 begin
   fRunStartTick := GetTickCount;
   fInsideStep := False;
-  meLog.Clear;
+  LogAppend(DupeString('-', 40));
+
+  ControlsEnable(False);
+
+  for var I := 0 to fBuilderManager.GetStepCount - 1 do
+    fStepPanel[I].Color := $808080;
+
+  meInfo.Text := fBuilderManager.GetInfo;
 end;
 
 
@@ -229,8 +236,16 @@ end;
 
 procedure TForm1.UpdateStepVisibility(aScenario: Integer);
 begin
+  var btnShowCount := 0;
   for var I := 0 to fBuilderManager.GetStepCount - 1 do
-    fStepButton[I].Visible := (aScenario = -1) or fBuilderManager.GetScenarioContainsStep(aScenario, I);
+  begin
+    var btnShow := (aScenario = -1) or fBuilderManager.GetScenarioContainsStep(aScenario, I);
+
+    btnShowCount := btnShowCount + Ord(btnShow);
+    fStepButton[I].Visible := btnShow;
+  end;
+
+  LogAppendVerbose(Format('Showing %d/%d buttons', [btnShowCount, fBuilderManager.GetStepCount]));
 end;
 
 
@@ -277,15 +292,28 @@ end;
 
 
 procedure TForm1.ControlsEnable(aFlag: Boolean);
+  procedure Toggle(aControl: TWinControl; var aBtnCount: Integer);
+  begin
+    for var I := 0 to aControl.ControlCount - 1 do
+      if (aControl.Controls[I] is TButton) and (aControl.Controls[I] <> btnStop) then
+      begin
+        (aControl.Controls[I] as TButton).Enabled := aFlag;
+        Inc(aBtnCount);
+      end;
+  end;
 begin
-  for var I := 0 to ControlCount - 1 do
-    if (Controls[I] is TButton) and (Controls[I] <> btnStop) then
-      Controls[I].Enabled := aFlag;
+  var btnCount := 0;
+  Toggle(Self, btnCount);
+  Toggle(pnlBuildScenarios, btnCount);
+
+  LogAppendVerbose(Format('Toggled %d buttons', [btnCount]));
 end;
 
 
 procedure TForm1.HandleBuildMouseEnter(Sender: TObject);
 begin
+  if fInsideStep then Exit;
+
   var buildConfig := TButton(Sender).Tag;
 
   rgBuildConfiguration.ItemIndex := Ord(fBuilderManager.GetScenarioConfiguration(buildConfig)) - 1;
@@ -295,6 +323,9 @@ end;
 
 procedure TForm1.HandleBuildMouseLeave(Sender: TObject);
 begin
+  if fInsideStep then Exit;
+  if not (Sender as TButton).Enabled then Exit;
+
   rgBuildConfiguration.ItemIndex := Ord(fDefaultBuildConfiguration) - 1;
   UpdateStepVisibility(-1);
 end;
@@ -308,19 +339,17 @@ end;
 
 procedure TForm1.btnBuildAllProjectsClick(Sender: TObject);
 begin
+  if fInsideStep then Exit;
+
   ResetRunState;
+
   fBuilderManager.ExecuteWholeProjectGroup(fDefaultBuildConfiguration);
 end;
 
 
 procedure TForm1.btnScenarioClick(Sender: TObject);
 begin
-  meInfo.Text := fBuilderManager.GetInfo;
-
-  ControlsEnable(False);
-
-  for var I := 0 to fBuilderManager.GetStepCount - 1 do
-    fStepPanel[I].Color := $808080;
+  if fInsideStep then Exit;
 
   ResetRunState;
 
@@ -331,9 +360,7 @@ end;
 
 procedure TForm1.btnStepClick(Sender: TObject);
 begin
-  meInfo.Text := fBuilderManager.GetInfo;
-
-  ControlsEnable(False);
+  if fInsideStep then Exit;
 
   ResetRunState;
 

@@ -200,6 +200,7 @@ procedure TKMBuilder.CopyFilesRecursive(const aPathFrom, aPathTo, aFilter: strin
   var
     SearchRec: TSearchRec;
   begin
+    if CheckTerminated then Exit;
     if not DirectoryExists(aPathFrom) then Exit;
 
     if FindFirst(aPathFrom + '*', faAnyFile, SearchRec) = 0 then
@@ -258,6 +259,7 @@ procedure TKMBuilder.DeleteRecursive(const aPath: string; const aFilters: array 
   var
     SearchRec: TSearchRec;
   begin
+    if CheckTerminated then Exit;
     if not DirectoryExists(aPath) then Exit;
 
     if FindFirst(aPath + '*', faAnyFile, SearchRec) = 0 then

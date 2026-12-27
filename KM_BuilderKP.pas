@@ -108,7 +108,7 @@ begin
   // Scenarios
   // Full build for tools only
   // We still want ot build the game to make sure it's not broken
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build, tools only',      bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,    8,9,   11]));
 
   // Full build to local folder
   fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12]));
@@ -148,34 +148,6 @@ begin
 end;
 
 
-procedure TKMBuilderKP.ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration);
-begin
-  fWorker := TThread.CreateAnonymousThread(
-    procedure
-    begin
-      try
-        fOnLog(Format('Starting builder thread %d', [TThread.CurrentThread.ThreadID]));
-
-        BuildDelphiGroup(fDelphiRSVarsPath, 'KP_ProjectGroup.groupproj', aConfig);
-
-        if CheckTerminated then Exit;
-
-        // FPC projects dont have a group, but we still want to build them too
-        BuildFpc(fFPCUPdeluxePath, 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x86.lpi', 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x86');
-        BuildFpc(fFPCUPdeluxePath, 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64.lpi', 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64');
-
-        fOnDone;
-      except
-        on E: Exception do
-          fOnLog('ERROR: ' + E.Message);
-      end;
-    end);
-
-  fWorker.FreeOnTerminate := False;
-  fWorker.Start;
-end;
-
-
 function TKMBuilderKP.GetInfo: string;
 begin
   var sb := TStringBuilder.Create;
@@ -206,6 +178,34 @@ begin
 
   Result := Trim(sb.ToString);
   sb.Free;
+end;
+
+
+procedure TKMBuilderKP.ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration);
+begin
+  fWorker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      try
+        fOnLog(Format('Starting builder thread %d', [TThread.CurrentThread.ThreadID]));
+
+        BuildDelphiGroup(fDelphiRSVarsPath, 'KP_ProjectGroup.groupproj', aConfig);
+
+        if CheckTerminated then Exit;
+
+        // FPC projects dont have a group, but we still want to build them too
+        BuildFpc(fFPCUPdeluxePath, 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x86.lpi', 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x86');
+        BuildFpc(fFPCUPdeluxePath, 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64.lpi', 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64');
+
+        fOnDone;
+      except
+        on E: Exception do
+          fOnLog('ERROR: ' + E.Message);
+      end;
+    end);
+
+  fWorker.FreeOnTerminate := False;
+  fWorker.Start;
 end;
 
 

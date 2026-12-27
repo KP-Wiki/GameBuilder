@@ -134,28 +134,6 @@ begin
 end;
 
 
-procedure TKMBuilderKMR.ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration);
-begin
-  fWorker := TThread.CreateAnonymousThread(
-    procedure
-    begin
-      try
-        fOnLog(Format('Starting builder thread %d', [TThread.CurrentThread.ThreadID]));
-
-        BuildDelphiGroup(fDelphiRSVarsPath, 'KaMProjectGroup.groupproj', aConfig);
-
-        fOnDone;
-      except
-        on E: Exception do
-          fOnLog('ERROR: ' + E.Message);
-      end;
-    end);
-
-  fWorker.FreeOnTerminate := False;
-  fWorker.Start;
-end;
-
-
 function TKMBuilderKMR.GetInfo: string;
 begin
   var sb := TStringBuilder.Create;
@@ -189,6 +167,28 @@ begin
 
   Result := Trim(sb.ToString);
   sb.Free;
+end;
+
+
+procedure TKMBuilderKMR.ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration);
+begin
+  fWorker := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      try
+        fOnLog(Format('Starting builder thread %d', [TThread.CurrentThread.ThreadID]));
+
+        BuildDelphiGroup(fDelphiRSVarsPath, 'KaMProjectGroup.groupproj', aConfig);
+
+        fOnDone;
+      except
+        on E: Exception do
+          fOnLog('ERROR: ' + E.Message);
+      end;
+    end);
+
+  fWorker.FreeOnTerminate := False;
+  fWorker.Start;
 end;
 
 
