@@ -106,18 +106,14 @@ begin
   fBuildSteps.Add(TKMBuildStep.New('Commit and Tag',          Step17_CommitAndTag));
 
   // Scenarios
-  // Full build for tools only
-  // We still want ot build the game to make sure it's not broken
-  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,    8,9,   11]));
+  // Full build for tools only (we still want ot build the game exe to make sure it's not broken)
+  fBuildScenarios.Add(TKMBuildScenario.Create('Tools only',                  bcRelease, [0,1,2,3,4,5,6,  8,9,   11]));
 
-  // Full build to local folder
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12]));
-
-  // Full build to archive
-  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to 7z',            bcRelease, [0,1,2,3,4,5,6,7,    10,11,12,13]));
+  // Full game build to local folder
+  fBuildScenarios.Add(TKMBuildScenario.Create('Full build to folder',        bcRelease, [0,1,2,3,4,5,6,7,8,  10,11,12]));
 
   // Nightly build (same as Release, without Installer)
-  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,   15,16,17]));
+  fBuildScenarios.Add(TKMBuildScenario.Create('Nightly build (7z)',          bcRelease, [0,1,2,3,4,5,6,7,8,  10,11,12,13,   15,16,17]));
 
   // Public release version
   fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]));
@@ -604,8 +600,8 @@ begin
     BuildFpc(fFPCUPdeluxePath, 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64.lpi', 'utils\KP_DedicatedServer\KP_DedicatedServer_Linux_x64');
   end;
 
-  var buildFolder := Format('.\KnightsProvince DedicatedServer r%d\', [fBuildRevision]);
-  var archiveFilename := Format('.\KnightsProvince DedicatedServer r%d.7z', [fBuildRevision]);
+  var buildFolder := Format('.\Knights Province DedicatedServer r%d\', [fBuildRevision]);
+  var archiveFilename := Format('.\Knights Province DedicatedServer r%d.7z', [fBuildRevision]);
 
   // Remove previous attempt
   if DirectoryExists(buildFolder) then
@@ -651,8 +647,8 @@ begin
   // Build
   BuildDelphi(fDelphiRSVarsPath, 'utils\MinimapGenerator\MinimapGenerator.dproj', aConfig, bpLinux64, 'MinimapGenerator');
 
-  var buildFolder := Format('.\KnightsProvince MinimapGenerator r%d\', [fBuildRevision]);
-  var archiveFilename := Format('.\KnightsProvince MinimapGenerator r%d.7z', [fBuildRevision]);
+  var buildFolder := Format('.\Knights Province MinimapGenerator r%d\', [fBuildRevision]);
+  var archiveFilename := Format('.\Knights Province MinimapGenerator r%d.7z', [fBuildRevision]);
 
   // Remove previous attempt
   if DirectoryExists(buildFolder) then
