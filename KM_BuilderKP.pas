@@ -49,6 +49,8 @@ type
     procedure Step16_RegisterOnKT(aConfig: TKMBuildConfiguration);
     procedure Step17_CommitAndTag(aConfig: TKMBuildConfiguration);
     //todo -cBuilder: git Push wiki
+  protected
+    procedure SettingsLoad; override;
   public
     constructor Create(aOnLog, aOnLogVerbose: TProc<string>; aOnStepBegin: TKMEventStepBegin; aOnStepDone, aOnStepFail: TKMEventStepDone; aOnDone: TProc); override;
 
@@ -60,7 +62,7 @@ type
 
 implementation
 uses
-  System.Classes, System.IOUtils, System.DateUtils, System.StrUtils,
+  System.Classes, System.IniFiles, System.IOUtils, System.DateUtils, System.StrUtils,
   KromUtils,
   KM_BuilderUtility;
 
@@ -77,17 +79,6 @@ begin
   fBuildMajor := 14;
   fBuildMinor := 0;
   fBuildRevision := -1; // Determined automatically
-
-  // Component paths (will be moved into INI or XML settings)
-  fMapsRepoPath := '..\missions\';
-  fWikiRepoPath := '..\wiki\';
-
-  // External apps
-  fDelphiRSVarsPath := 'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat';
-  fFPCUPdeluxePath := 'C:\fpcupdeluxe\lazarus\lazbuild.exe';
-  fMadExceptPath := 'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe';
-  f7zipPath := 'C:\Program Files\7-Zip\7z.exe';
-  fInnoSetupPath := 'C:\Program Files (x86)\Inno Setup 6\iscc.exe';
 
   // Build information
   fBuildFolder := '<no folder>';
@@ -130,6 +121,30 @@ begin
 
   // Public release version
   fBuildScenarios.Add(TKMBuildScenario.Create('Full build (7z + installer)', bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]));
+end;
+
+
+procedure TKMBuilderKP.SettingsLoad;
+begin
+  // Using INI to minimize external dependencies
+  var newIni := TMemIniFile.Create(ChangeFileExt(ParamStr(0), '.ini'));
+  try
+    // Paths relative to Builder.exe
+    fMapsRepoPath     := newIni.ReadString('KP', 'Missions',    '..\missions\');
+    fWikiRepoPath     := newIni.ReadString('KP', 'Wiki',        '..\wiki\');
+
+    if not DirectoryExists(fMapsRepoPath) then fMapsRepoPath := 'N/A';
+    if not DirectoryExists(fWikiRepoPath) then fWikiRepoPath := 'N/A';
+
+    // External apps
+    fDelphiRSVarsPath := newIni.ReadString('KP', 'RSVars',      'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat');
+    fFPCUPdeluxePath  := newIni.ReadString('KP', 'FPCUPDeluxe', 'C:\fpcupdeluxe\lazarus\lazbuild.exe');
+    fMadExceptPath    := newIni.ReadString('KP', 'MadExcept',   'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe');
+    f7zipPath         := newIni.ReadString('KP', '7zip',        'C:\Program Files\7-Zip\7z.exe');
+    fInnoSetupPath    := newIni.ReadString('KP', 'InnoSetup',   'C:\Program Files (x86)\Inno Setup 6\iscc.exe');
+  finally
+    newIni.Free;
+  end;
 end;
 
 

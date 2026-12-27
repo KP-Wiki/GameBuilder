@@ -44,6 +44,8 @@ type
     procedure Step12_PackInstaller(aConfig: TKMBuildConfiguration);
     procedure Step13_CommitAndTag(aConfig: TKMBuildConfiguration);
     //todo -cBuilder: git Push wiki
+  protected
+    procedure SettingsLoad; override;
   public
     constructor Create(aOnLog, aOnLogVerbose: TProc<string>; aOnStepBegin: TKMEventStepBegin; aOnStepDone, aOnStepFail: TKMEventStepDone; aOnDone: TProc); override;
 
@@ -55,7 +57,7 @@ type
 
 implementation
 uses
-  System.Classes, System.IOUtils, System.DateUtils, System.StrUtils,
+  System.Classes, System.IniFiles, System.IOUtils, System.DateUtils, System.StrUtils,
   KromUtils,
   KM_BuilderUtility;
 
@@ -68,27 +70,6 @@ begin
   // Builder constants
   fGameName := 'KaM Remake';
   fGameVersion := 'Beta';
-
-  // Component paths (will be moved into INI or XML settings)
-  // Paths relative to Builder.exe
-  fTPRPath := '..\kam_tpr_gog\';
-  fPreviousVersionPath := '..\kam_remake_previous\';
-  fMapsRepoPath := '..\missions\';
-  fPrivateRepoPath := '..\private\';
-  fResourcesRepoPath := '..\resources\';
-
-  if not DirectoryExists(fTPRPath)             then fTPRPath             := 'N/A';
-  if not DirectoryExists(fPreviousVersionPath) then fPreviousVersionPath := 'N/A';
-  if not DirectoryExists(fMapsRepoPath)        then fMapsRepoPath        := 'N/A';
-  if not DirectoryExists(fPrivateRepoPath)     then fPrivateRepoPath     := 'N/A';
-  if not DirectoryExists(fResourcesRepoPath)   then fResourcesRepoPath   := 'N/A';
-
-  // External apps
-  fDelphiRSVarsPath := 'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat';
-  fFPCUPdeluxePath := 'C:\fpcupdeluxe\lazarus\lazbuild.exe';
-  fMadExceptPath := 'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe';
-  fPandocPath := 'C:\pandoc-3.8.2.1\pandoc.exe';
-  fInnoSetupPath := 'C:\Program Files (x86)\Inno Setup 6\iscc.exe';
 
   // Build information
   fBuildRevision := -1;
@@ -121,6 +102,35 @@ begin
 
   // Public release version, without any extra slowdowns like DBG_DBG_RNG_SPY or alike
   fBuildScenarios.Add(TKMBuildScenario.Create('Release (installer)',             bcRelease, [0,1,2,3,4,5,6,7,8,9,10,11,12,13]));
+end;
+
+
+procedure TKMBuilderKMR.SettingsLoad;
+begin
+  var newIni := TMemIniFile.Create(ChangeFileExt(ParamStr(0), '.ini'));
+  try
+    // Paths relative to Builder.exe
+    fTPRPath              := newIni.ReadString('KMR', 'TPR',          '..\kam_tpr_gog\');
+    fPreviousVersionPath  := newIni.ReadString('KMR', 'PreviousKMR',  '..\kam_remake_previous\');
+    fMapsRepoPath         := newIni.ReadString('KMR', 'Missions',     '..\missions\');
+    fPrivateRepoPath      := newIni.ReadString('KMR', 'Private',      '..\private\');
+    fResourcesRepoPath    := newIni.ReadString('KMR', 'Resources',    '..\resources\');
+
+    if not DirectoryExists(fTPRPath)             then fTPRPath             := 'N/A';
+    if not DirectoryExists(fPreviousVersionPath) then fPreviousVersionPath := 'N/A';
+    if not DirectoryExists(fMapsRepoPath)        then fMapsRepoPath        := 'N/A';
+    if not DirectoryExists(fPrivateRepoPath)     then fPrivateRepoPath     := 'N/A';
+    if not DirectoryExists(fResourcesRepoPath)   then fResourcesRepoPath   := 'N/A';
+
+    // External apps
+    fDelphiRSVarsPath := newIni.ReadString('KMR', 'RSVars',      'C:\Program Files (x86)\Embarcadero\Studio\22.0\bin\rsvars.bat');
+    fFPCUPdeluxePath  := newIni.ReadString('KMR', 'FPCUPDeluxe', 'C:\fpcupdeluxe\lazarus\lazbuild.exe');
+    fMadExceptPath    := newIni.ReadString('KMR', 'MadExcept',   'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe');
+    fPandocPath       := newIni.ReadString('KMR', 'Pandoc',      'C:\pandoc-3.8.2.1\pandoc.exe');
+    fInnoSetupPath    := newIni.ReadString('KMR', 'InnoSetup',   'C:\Program Files (x86)\Inno Setup 6\iscc.exe');
+  finally
+    newIni.Free;
+  end;
 end;
 
 

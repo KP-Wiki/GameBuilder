@@ -76,6 +76,8 @@ type
     procedure BuildDelphi(const aRSVars, aProject: string; aConfig: TKMBuildConfiguration; aPlatform: TKMBuildPlatform; const aExe: string);
     procedure BuildDelphiGroup(const aRSVars, aGroup: string; aConfig: TKMBuildConfiguration);
     procedure BuildFpc(const aFpcUpDeluxe, aProject, aExe: string);
+
+    procedure SettingsLoad; virtual; abstract;
   public
     constructor Create(aOnLog, aOnLogVerbose: TProc<string>; aOnStepBegin: TKMEventStepBegin; aOnStepDone, aOnStepFail: TKMEventStepDone; aOnDone: TProc); virtual;
     destructor Destroy; override;
@@ -141,6 +143,8 @@ begin
 
   fBuildScenarios := TList<TKMBuildScenario>.Create;
   fBuildSteps := TList<TKMBuildStep>.Create;
+
+  SettingsLoad;
 end;
 
 
