@@ -57,7 +57,7 @@ type
 
 implementation
 uses
-  System.SysUtils,
+  System.SysUtils, System.StrUtils,
   Winapi.Windows,
   Vcl.Graphics,
   KromUtils;
@@ -82,6 +82,10 @@ begin
   meInfo.Text := fBuilderManager.GetInfo;
 
   CreateButtons;
+
+  LogAppendVerbose('');
+  LogAppend(DateTimeToStr(Now));
+  LogAppend(DupeString('-', 40));
 end;
 
 
