@@ -214,16 +214,20 @@ end;
 
 procedure TKMBuilderKP.Step00_UpdateRepositories(aConfig: TKMBuildConfiguration);
 begin
+  if Trim(CaptureConsoleOutput('.\', 'git rev-parse --abbrev-ref HEAD')) = 'HEAD' then
+    raise Exception.Create('HEAD is detached - check out a branch before building');
+
   fOnLog('Update submodules ..');
   var cmdUpdateSubmodules := 'git submodule update --init --merge --recursive --remote --progress';
   var resUpdateSubmodules := CaptureConsoleOutput('.\', cmdUpdateSubmodules);
+  resUpdateSubmodules := StringReplace(resUpdateSubmodules, #10, sLineBreak, [rfReplaceAll]);
   fOnLog(resUpdateSubmodules);
   fOnLog('Update submodules done' + sLineBreak);
 
   if CheckTerminated then Exit;
 
   fOnLog(Format('Pulling maps repo from "%s" ..', [fMapsRepoPath]));
-  var cmdPullMaps := 'git pull';
+  var cmdPullMaps := 'git pull --ff-only';
   var resPullMaps := CaptureConsoleOutput(fMapsRepoPath, cmdPullMaps);
   fOnLog(resPullMaps);
   fOnLog('Pull maps done' + sLineBreak);
@@ -231,7 +235,7 @@ begin
   if CheckTerminated then Exit;
 
   fOnLog(Format('Pulling wiki repo from "%s" ..', [fWikiRepoPath]));
-  var cmdPullWiki := 'git pull';
+  var cmdPullWiki := 'git pull --ff-only';
   var resPullWiki := CaptureConsoleOutput(fWikiRepoPath, cmdPullWiki);
   fOnLog(resPullWiki);
   fOnLog('Pull wiki done' + sLineBreak);
@@ -273,8 +277,10 @@ begin
     end;
   end;
 
-  GitStatus('.\');
+  // Main repo
+  GitStatus(aMain);
 
+  // Sibling repos
   for var I := 0 to High(aSibling) do
   begin
     if CheckTerminated then Exit;
@@ -1000,30 +1006,28 @@ begin
 end;
 
 
+// If we got this far - new build has succeeded!
+// We should commit it now
 procedure TKMBuilderKP.Step19_CommitAndTag(aConfig: TKMBuildConfiguration);
 begin
   var listHasChanges := TStringList.Create;
   try
+    // Step01 verified there were no stray changes before the build
+    // Everything that is changed now - is a product of the build
     ListUncommited('.\', [fMapsRepoPath, fWikiRepoPath], listHasChanges);
 
-    if listHasChanges.Count = 0 then
-      // Expected changes:
-      //  - New version number
-      //  - Scripting updates
-      raise Exception.Create('No changes in files in the repo after the Build?');
-
-    var strQuestion := 'Uncommited changes in:' + sLineBreak;
+    // Rerunning the build without changes changes no files
     for var I := 0 to listHasChanges.Count - 1 do
-      strQuestion := strQuestion + '  ' + listHasChanges[I] + sLineBreak;
-    strQuestion := strQuestion + sLineBreak + 'Commit now?';
+    begin
+      var cmdCommit := Format('git commit -a -m "New version r%d"', [fBuildRevision]);
+      var resCommit := CaptureConsoleOutput(listHasChanges[I], cmdCommit);
+      fOnLog(resCommit);
+    end;
 
-    // Offer to commit everything
-    if DialogConfirm(strQuestion) then
-      for var I := 0 to listHasChanges.Count - 1 do
-      begin
-        var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
-        CreateProcessSimple(cmdCommit, True, False, False);
-      end;
+    // Tag the main repo (duplicate tag is ignored, thats okay)
+    var cmdTag := Format('git tag r%d', [fBuildRevision]);
+    var resTag := CaptureConsoleOutput('.\', cmdTag);
+    fOnLog(resTag);
   finally
     listHasChanges.Free;
   end;

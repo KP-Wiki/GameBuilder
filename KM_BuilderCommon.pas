@@ -102,7 +102,7 @@ type
 implementation
 uses
   System.IOUtils, System.Masks, System.DateUtils, System.StrUtils,
-  Vcl.Dialogs,
+  Vcl.Controls, Vcl.Dialogs,
   KromUtils;
 
 
@@ -320,7 +320,7 @@ begin
   TThread.Synchronize(nil,
     procedure
     begin
-      b := MessageDlg(aMsg, TMsgDlgType.mtConfirmation, mbYesNo, 0) = IDYES;
+      b := MessageDlg(aMsg, TMsgDlgType.mtConfirmation, mbYesNo, 0) = mrYes;
     end);
 
   Result := b;
