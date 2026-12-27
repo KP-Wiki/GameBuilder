@@ -2,7 +2,7 @@ object Form1: TForm1
   Left = 0
   Top = 0
   Caption = 'Game Builder'
-  ClientHeight = 833
+  ClientHeight = 873
   ClientWidth = 1074
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -13,7 +13,7 @@ object Form1: TForm1
   OnCreate = FormCreate
   DesignSize = (
     1074
-    833)
+    873)
   TextHeight = 15
   object Label1: TLabel
     Left = 312
@@ -50,13 +50,12 @@ object Form1: TForm1
     Height = 15
     Anchors = [akLeft, akBottom]
     Caption = 'Utility:'
-    ExplicitTop = 592
   end
   object meLog: TMemo
     Left = 312
     Top = 344
     Width = 746
-    Height = 473
+    Height = 513
     Margins.Left = 2
     Margins.Top = 2
     Margins.Right = 2
@@ -71,11 +70,11 @@ object Form1: TForm1
     ScrollBars = ssVertical
     TabOrder = 0
     ExplicitWidth = 742
-    ExplicitHeight = 440
+    ExplicitHeight = 472
   end
   object btnStop: TButton
     Left = 16
-    Top = 792
+    Top = 832
     Width = 289
     Height = 25
     Margins.Left = 2
@@ -86,13 +85,13 @@ object Form1: TForm1
     Caption = 'Stop'
     TabOrder = 1
     OnClick = btnStopClick
-    ExplicitTop = 759
+    ExplicitTop = 791
   end
   object pnlBuildSteps: TPanel
     Left = 16
     Top = 216
     Width = 289
-    Height = 513
+    Height = 521
     Anchors = [akLeft, akTop, akBottom]
     BevelOuter = bvNone
     Caption = '<Builder steps. Filled in dynamically>'
@@ -130,7 +129,7 @@ object Form1: TForm1
   end
   object btnBuildAllProjects: TButton
     Left = 16
-    Top = 760
+    Top = 800
     Width = 289
     Height = 25
     Margins.Left = 2
@@ -141,7 +140,6 @@ object Form1: TForm1
     Caption = 'Build all projects'
     TabOrder = 5
     OnClick = btnBuildAllProjectsClick
-    ExplicitTop = 727
   end
   object rgBuildConfiguration: TRadioGroup
     Left = 8
@@ -156,5 +154,19 @@ object Form1: TForm1
       'Release')
     TabOrder = 6
     OnClick = rgBuildConfigurationClick
+  end
+  object btnCommitEverything: TButton
+    Left = 16
+    Top = 768
+    Width = 289
+    Height = 25
+    Margins.Left = 2
+    Margins.Top = 2
+    Margins.Right = 2
+    Margins.Bottom = 2
+    Anchors = [akLeft, akBottom]
+    Caption = 'Commit everything'
+    TabOrder = 7
+    OnClick = btnCommitEverythingClick
   end
 end

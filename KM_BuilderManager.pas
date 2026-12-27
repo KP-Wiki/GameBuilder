@@ -31,6 +31,7 @@ type
     procedure ExecuteScenario(aScenario: Integer);
     procedure ExecuteStep(aStep: Integer; aConfig: TKMBuildConfiguration);
     procedure ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration);
+    procedure CommitEverything;
     procedure Stop;
 
     // Utility getters
@@ -141,6 +142,14 @@ begin
   fBuilderActive.Free;
   fBuilderActive := fBuilderClass.Create(fOnLog, fOnLogVerbose, fOnStepBegin, fOnStepDone, fOnStepFail, fOnDone);
   fBuilderActive.ExecuteWholeProjectGroup(aConfig);
+end;
+
+
+procedure TKMBuilderManager.CommitEverything;
+begin
+  fBuilderActive.Free;
+  fBuilderActive := fBuilderClass.Create(fOnLog, fOnLogVerbose, fOnStepBegin, fOnStepDone, fOnStepFail, fOnDone);
+  fBuilderActive.CommitEverything;
 end;
 
 

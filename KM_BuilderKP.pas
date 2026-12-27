@@ -50,15 +50,13 @@ type
     procedure Step17_CreatePatch(aConfig: TKMBuildConfiguration);
     procedure Step18_RegisterOnKT(aConfig: TKMBuildConfiguration);
     procedure Step19_CommitAndTag(aConfig: TKMBuildConfiguration);
-
-    //todo -cBuilder: Move into Common to be used by KMR build too
-    procedure ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
   protected
     procedure SettingsLoad; override;
   public
     constructor Create(aOnLog, aOnLogVerbose: TProc<string>; aOnStepBegin: TKMEventStepBegin; aOnStepDone, aOnStepFail: TKMEventStepDone; aOnDone: TProc); override;
 
     procedure ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration); override;
+    procedure CommitEverything; override;
 
     function GetInfo: string; override;
   end;
@@ -212,6 +210,24 @@ begin
 end;
 
 
+procedure TKMBuilderKP.CommitEverything;
+begin
+  var listHasChanges := TStringList.Create;
+  try
+    ListUncommited('.\', [fMapsRepoPath, fWikiRepoPath], listHasChanges);
+
+    // Iterate in reverse to have submodules on top
+    for var I := listHasChanges.Count - 1 downto 0 do
+    begin
+      var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
+      CreateProcessSimple(cmdCommit, True, False, False);
+    end;
+  finally
+    listHasChanges.Free;
+  end;
+end;
+
+
 procedure TKMBuilderKP.Step00_UpdateRepositories(aConfig: TKMBuildConfiguration);
 begin
   if Trim(CaptureConsoleOutput('.\', 'git rev-parse --abbrev-ref HEAD')) = 'HEAD' then
@@ -242,54 +258,6 @@ begin
 end;
 
 
-procedure TKMBuilderKP.ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
-  procedure GitStatus(const aPath: string);
-  begin
-    var gitChanges := CaptureConsoleOutput(aPath, 'git status --porcelain --untracked-files=no');
-    if gitChanges <> '' then
-    begin
-      fOnLog('Changes in ' + aPath + ':');
-      fOnLog(gitChanges);
-
-      aList.Add(aPath);
-    end;
-  end;
-begin
-  // List submodules
-  var gitSubmoduleList := CaptureConsoleOutput(aMain, 'git submodule foreach --quiet "echo $displaypath"');
-  if gitSubmoduleList <> '' then
-  begin
-    var sl := TStringList.Create;
-    try
-      sl.Text := gitSubmoduleList;
-
-      fOnLog('List of submodules:');
-      for var I := 0 to sl.Count - 1 do
-      begin
-        if CheckTerminated then Exit;
-
-        var submodulePath := '.\' + StringReplace(sl[I], '/', '\', [rfReplaceAll]) + '\';
-
-        GitStatus(submodulePath);
-      end;
-    finally
-      sl.Free;
-    end;
-  end;
-
-  // Main repo
-  GitStatus(aMain);
-
-  // Sibling repos
-  for var I := 0 to High(aSibling) do
-  begin
-    if CheckTerminated then Exit;
-
-    GitStatus(aSibling[I]);
-  end;
-end;
-
-
 procedure TKMBuilderKP.Step01_NoUncommitedChanges(aConfig: TKMBuildConfiguration);
 begin
   var listHasChanges := TStringList.Create;
@@ -306,7 +274,8 @@ begin
 
       // Offer to commit everything
       if DialogConfirm(strQuestion) then
-        for var I := 0 to listHasChanges.Count - 1 do
+        // Iterate in reverse to have submodules on top
+        for var I := listHasChanges.Count - 1 downto 0 do
         begin
           var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
           CreateProcessSimple(cmdCommit, True, False, False);

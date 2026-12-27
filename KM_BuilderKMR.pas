@@ -23,6 +23,7 @@ type
     fMadExceptPath: string;
     fPandocPath: string;
     fInnoSetupPath: string;
+    fTortoiseGitPath: string;
 
     fBuildRevision: Integer;
     fBuildFolder: string;
@@ -50,6 +51,7 @@ type
     constructor Create(aOnLog, aOnLogVerbose: TProc<string>; aOnStepBegin: TKMEventStepBegin; aOnStepDone, aOnStepFail: TKMEventStepDone; aOnDone: TProc); override;
 
     procedure ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration); override;
+    procedure CommitEverything; override;
 
     function GetInfo: string; override;
   end;
@@ -128,6 +130,7 @@ begin
     fMadExceptPath    := newIni.ReadString('KMR', 'MadExcept',   'C:\Program Files (x86)\madCollection\madExcept\Tools\madExceptPatch.exe');
     fPandocPath       := newIni.ReadString('KMR', 'Pandoc',      'C:\pandoc-3.8.2.1\pandoc.exe');
     fInnoSetupPath    := newIni.ReadString('KMR', 'InnoSetup',   'C:\Program Files (x86)\Inno Setup 6\iscc.exe');
+    fTortoiseGitPath  := newIni.ReadString('KMR', 'TortoiseGit', 'C:\Program Files\TortoiseGit\bin\TortoiseGitProc.exe');
   finally
     newIni.Free;
   end;
@@ -189,6 +192,25 @@ begin
 
   fWorker.FreeOnTerminate := False;
   fWorker.Start;
+end;
+
+
+procedure TKMBuilderKMR.CommitEverything;
+begin
+  var listHasChanges := TStringList.Create;
+  try
+    //todo -cBuilder: Skip missing repos
+    ListUncommited('.\', [fMapsRepoPath, fPrivateRepoPath, fResourcesRepoPath], listHasChanges);
+
+    // Iterate in reverse to have submodules on top
+    for var I := listHasChanges.Count - 1 downto 0 do
+    begin
+      var cmdCommit := fTortoiseGitPath + ' /command:commit /path:"' + listHasChanges[I] + '"';
+      CreateProcessSimple(cmdCommit, True, False, False);
+    end;
+  finally
+    listHasChanges.Free;
+  end;
 end;
 
 

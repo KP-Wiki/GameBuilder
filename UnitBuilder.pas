@@ -20,12 +20,14 @@ type
     btnBuildAllProjects: TButton;
     Label5: TLabel;
     rgBuildConfiguration: TRadioGroup;
+    btnCommitEverything: TButton;
     procedure FormCreate(Sender: TObject);
     procedure btnStopClick(Sender: TObject);
     procedure btnStepClick(Sender: TObject);
     procedure btnScenarioClick(Sender: TObject);
     procedure btnBuildAllProjectsClick(Sender: TObject);
     procedure rgBuildConfigurationClick(Sender: TObject);
+    procedure btnCommitEverythingClick(Sender: TObject);
   private
     fGame: TKMBuilderGame;
     fBuilderManager: TKMBuilderManager;
@@ -366,6 +368,18 @@ begin
 
   var step := TButton(Sender).Tag;
   fBuilderManager.ExecuteStep(step, fDefaultBuildConfiguration);
+end;
+
+
+procedure TForm1.btnCommitEverythingClick(Sender: TObject);
+begin
+  if fInsideStep then Exit;
+
+  ResetRunState;
+
+  fBuilderManager.CommitEverything;
+
+  ControlsEnable(True);
 end;
 
 

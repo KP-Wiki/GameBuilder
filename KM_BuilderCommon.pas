@@ -74,6 +74,7 @@ type
     function CheckTerminated: Boolean;
 
     function DialogConfirm(const aMsg: string): Boolean;
+    procedure ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
 
     procedure BuildDelphi(const aRSVars, aProject: string; aConfig: TKMBuildConfiguration; aPlatform: TKMBuildPlatform; const aExe: string);
     procedure BuildDelphiGroup(const aRSVars, aGroup: string; aConfig: TKMBuildConfiguration);
@@ -87,6 +88,7 @@ type
     procedure ExecuteConfig(aScenario: Integer);
     procedure ExecuteStep(aStep: Integer; aConfig: TKMBuildConfiguration);
     procedure ExecuteWholeProjectGroup(aConfig: TKMBuildConfiguration); virtual; abstract;
+    procedure CommitEverything; virtual; abstract;
 
     // Utility getters
     function GetInfo: string; virtual; abstract;
@@ -183,6 +185,8 @@ end;
 
 function TKMBuilder.CheckTerminated: Boolean;
 begin
+  if GetCurrentThreadId = MainThreadID then Exit(False);
+
   Result := TThread.CheckTerminated;
 
   if Result then
@@ -324,6 +328,54 @@ begin
     end);
 
   Result := b;
+end;
+
+
+procedure TKMBuilder.ListUncommited(aMain: string; aSibling: TArray<string>; aList: TStringList);
+  procedure GitStatus(const aPath: string);
+  begin
+    var gitChanges := CaptureConsoleOutput(aPath, 'git status --porcelain --untracked-files=no');
+    if gitChanges <> '' then
+    begin
+      fOnLog('Changes in ' + aPath + ':');
+      fOnLog(gitChanges);
+
+      aList.Add(aPath);
+    end;
+  end;
+begin
+  // List submodules
+  var gitSubmoduleList := CaptureConsoleOutput(aMain, 'git submodule foreach --quiet "echo $displaypath"');
+  if gitSubmoduleList <> '' then
+  begin
+    var sl := TStringList.Create;
+    try
+      sl.Text := gitSubmoduleList;
+
+      fOnLog('List of submodules:');
+      for var I := 0 to sl.Count - 1 do
+      begin
+        if CheckTerminated then Exit;
+
+        var submodulePath := '.\' + StringReplace(sl[I], '/', '\', [rfReplaceAll]) + '\';
+
+        GitStatus(submodulePath);
+      end;
+    finally
+      sl.Free;
+    end;
+  end;
+
+  // Main repo
+  GitStatus(aMain);
+
+  // Sibling repos
+  for var I := 0 to High(aSibling) do
+  begin
+    if CheckTerminated then Exit;
+
+    GitStatus(aSibling[I]);
+  end;
 end;
 
 
